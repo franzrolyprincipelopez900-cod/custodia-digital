@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { openDatabase, userRpc } from "./database.mjs";
+import { appOrigin } from "./app-origin";
 
 export type Role = "admin" | "analyst" | "auditor" | "reader";
 export type Profile = { id: string; display_name: string; role: Role; aal: "aal1" | "aal2"; active: boolean; needs_mfa?:boolean };
@@ -9,7 +10,7 @@ export type LocalSession = { sub: string; aal: "aal1" | "aal2"; token: string };
 export type ClientActor = { local: LocalSession } | { remote: Awaited<ReturnType<typeof remoteClient>> };
 
 export const remoteMode = () => process.env.CD_MODE === "supabase";
-export const origin = () => new URL(process.env.APP_URL || "http://127.0.0.1:3000").origin;
+export const origin = appOrigin;
 export const secureCookie = () => origin().startsWith("https://");
 export const sessionName = () => secureCookie() ? "__Host-custodia" : "custodia_local";
 export const requiresMfa = (profile:Profile) =>

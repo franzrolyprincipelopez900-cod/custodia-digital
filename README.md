@@ -88,4 +88,6 @@ La excepción temporal de segundo factor se controla en `cd.demo_password_only`.
 
 Para volver a exigir el autenticador a todos, ejecuta `update cd.demo_password_only set enabled=false where enabled;` en el proyecto dedicado. El cambio tiene efecto al abrir el panel o llamar a la API con una sesión de nivel inicial. Los autenticadores vinculados se conservan.
 
+En Vercel configura `CD_MODE=supabase`, `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como variables del proyecto. El dominio de producción de Vercel se usa como origen cuando `APP_URL` queda vacío. Para usar un dominio propio, configura `APP_URL` con su origen HTTPS y actualiza las URL de Auth en Supabase.
+
 
