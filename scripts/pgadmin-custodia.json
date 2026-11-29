@@ -1,0 +1,17 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Custodia Digital (local)",
+      "Group": "Servers",
+      "Host": "127.0.0.1",
+      "Port": 55432,
+      "MaintenanceDB": "custodia",
+      "Username": "custodia_app",
+      "SSLMode": "prefer",
+      "ConnectionParameters": {
+        "sslmode": "prefer",
+        "connect_timeout": 10
+      }
+    }
+  }
+}
