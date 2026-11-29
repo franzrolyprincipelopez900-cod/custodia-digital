@@ -21,7 +21,9 @@
     "@supabase/supabase-js": "latest",
     "next": "latest",
     "otpauth": "latest",
+    "pdf-lib": "1.17.1",
     "pg": "8.23.1",
+    "pkijs": "4.0.1",
     "react": "latest",
     "react-dom": "latest",
     "zod": "latest"

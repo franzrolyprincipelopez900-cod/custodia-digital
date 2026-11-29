@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { decryptDocument, encryptDocument, maxDocumentBytes, maxEnvelopeBytes } from "@/lib/document-crypto.mjs";
 import { Accordion, Intro, Panel } from "./ui";
@@ -73,5 +74,6 @@ export function DocumentTool() {
       <p>El navegador cifra el contenido y el nombre con AES-256-GCM. El archivo y la frase se procesan en este dispositivo. Conserva la frase en un lugar seguro para poder recuperar el documento.</p>
       <p>Admite archivos de hasta 20 MB. Las evidencias de auditoría se adjuntan desde el checklist y conservan su prueba de integridad SHA-256.</p>
     </Accordion>
+    <p><Link href="/panel/laboratorio#prueba-C14">Practicar el envío con la llave pública de un destinatario</Link></p>
   </div>;
 }

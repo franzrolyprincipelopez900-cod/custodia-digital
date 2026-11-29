@@ -8,15 +8,29 @@ import { Laboratory } from "@/components/laboratory";
 import { DocumentTool } from "@/components/document-tool";
 import { Regulations } from "@/components/regulations";
 import { navigationFor } from "@/lib/navigation";
+import { isLabControl } from "@/lib/technical-checklist";
 import type { AuditEvent, DueFinding, EvaluationDetail, Report, Workspace } from "@/lib/view-data";
 import { z } from "zod";
 
-export default async function Section({params,searchParams}: {params:Promise<{section:string}>;searchParams:Promise<EvaluationFilters & {antes?:string;evaluacion?:string}>}) {
+export default async function Section({params,searchParams}: {params:Promise<{section:string}>;searchParams:Promise<EvaluationFilters & {antes?:string;evaluacion?:string;control?:string}>}) {
   const {user,profile} = await requireSession();
   const {section} = await params;
   const query = await searchParams;
   if (!navigationFor(profile.role).some((group)=>group.links.some(({path})=>path===section))) notFound();
-  if (section==="laboratorio") return <Laboratory/>;
+  if (section==="laboratorio") {
+    if (!query.evaluacion && !query.control) return <Laboratory/>;
+    if (!z.uuid().safeParse(query.evaluacion).success || !isLabControl(query.control)) notFound();
+    let detail:EvaluationDetail;
+    try { detail = await call<EvaluationDetail>(user,"evaluation.read",{id:query.evaluacion}); }
+    catch (error) { if (error instanceof AppError && error.status===403) notFound(); throw error; }
+    const check = detail.checks.find((item)=>item.control.code===query.control);
+    if (!check) notFound();
+    const record = detail.evaluation;
+    const canAttach = profile.role==="analyst" && profile.id===record.created_by &&
+      record.status!=="closed" && ["pending","fail"].includes(check.verdict);
+    return <Laboratory key={record.id+check.id}
+      context={{evaluationId:record.id,title:record.title,control:query.control,checkId:check.id,canAttach}}/>;
+  }
   if (section==="documentos") return <DocumentTool/>;
   if (section==="bitacora") {
     if (query.evaluacion && !z.uuid().safeParse(query.evaluacion).success) notFound();

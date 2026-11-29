@@ -1,99 +1,155 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Intro, Panel } from "./ui";
+import { Accordion, Badge, Intro, Panel } from "./ui";
+import { ExchangeLab, SignatureLab } from "./lab-documents";
+import { LabReport } from "./lab-report";
+import type { checkPracticeCertificates } from "@/lib/lab-certificates.mjs";
+import type { TransportResult } from "@/lib/lab-transport";
+import { demonstrateCaesarExchange } from "@/lib/lab-documents.mjs";
+import { evaluationControlHref, technicalChecks, type LabContext } from "@/lib/technical-checklist";
 
-function caesar(text:string, shift:number) {
-  return text.replace(/[a-z]/gi, (letter)=>{
-    const start = letter<="Z"?65:97;
-    return String.fromCharCode(start+(letter.charCodeAt(0)-start+shift+26)%26);
-  });
+type CertificateResult = Awaited<ReturnType<typeof checkPracticeCertificates>>;
+
+async function queryLab<T>(parameter=""):Promise<T> {
+  const response = await fetch("/api/laboratorio" + parameter,{cache:"no-store"});
+  if (!response.ok) throw new Error("No se pudo ejecutar la prueba. Verifica tu sesión e inténtalo de nuevo.");
+  return response.json();
 }
 
-const hex = (buffer:ArrayBuffer) => Array.from(new Uint8Array(buffer), (x)=>x.toString(16).padStart(2,"0")).join("");
-const sample = "Expediente ficticio CD-001. Solo el destinatario de prueba debe leerlo.";
-type Hybrid = { transformed:string; ciphertext:string; digest:string; recovered:string; tamperBlocked:boolean };
-type Certificate = { name:string; official:boolean; dateValid:boolean; hostnameValid:boolean; chainValid:boolean; validFrom:string; validTo:string };
-type LabResult = { certificates:Certificate[]; signedDocument:string; verifies:boolean; alteredVerifies:boolean; sessionProtocol:string };
+function Certificates({context}: {context?:LabContext}) {
+  const [result,setResult] = useState<CertificateResult>();
+  const [stage,setStage] = useState<"before"|"after">("before");
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
 
-export function Laboratory() {
-  const [text,setText] = useState(sample);
-  const [hybrid,setHybrid] = useState<Hybrid|null>(null);
-  const [cert,setCert] = useState<LabResult|null>(null);
-  const [cipherError,setCipherError] = useState("");
-  const [sampleError,setSampleError] = useState("");
-  const [cipherBusy,setCipherBusy] = useState(false);
-  const [sampleBusy,setSampleBusy] = useState(false);
-
-  async function encrypt() {
-    setCipherBusy(true);setCipherError("");setHybrid(null);
-    try {
-      if (!crypto.subtle) throw new Error("Web Crypto requiere HTTPS o un origen local.");
-      const asText = new TextEncoder();
-      const decoded = new TextDecoder();
-      const transformed = caesar(text,3);
-      const senderKey = await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
-      const recipient = await crypto.subtle.generateKey({name:"RSA-OAEP",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},false,["wrapKey","unwrapKey"]);
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const algorithm = {name:"AES-GCM",iv};
-      const wrapped = await crypto.subtle.wrapKey("raw",senderKey,recipient.publicKey,"RSA-OAEP");
-      const ciphertext = await crypto.subtle.encrypt(algorithm,senderKey,asText.encode(transformed));
-      const unwrapped = await crypto.subtle.unwrapKey("raw",wrapped,recipient.privateKey,"RSA-OAEP","AES-GCM",false,["decrypt"]);
-      const recovered = caesar(decoded.decode(await crypto.subtle.decrypt(algorithm,unwrapped,ciphertext)),-3);
-      const edited = new Uint8Array(ciphertext.slice(0));
-      edited[edited.length-1] ^= 1;
-      let tamperBlocked = false;
-      try { await crypto.subtle.decrypt(algorithm,unwrapped,edited); } catch { tamperBlocked = true; }
-      const digest = hex(await crypto.subtle.digest("SHA-256",asText.encode(text)));
-      setHybrid({transformed,ciphertext:hex(ciphertext),digest,recovered,tamperBlocked});
-    } catch (error) {
-      setCipherError(error instanceof Error ? error.message : "Falló el ejercicio.");
-    } finally { setCipherBusy(false); }
+  async function run() {
+    setBusy(true);
+    setError("");
+    setResult(undefined);
+    setStage("before");
+    try { setResult(await queryLab<CertificateResult>()); }
+    catch (caught) { setError(caught instanceof Error ? caught.message : "Falló la verificación."); }
+    finally { setBusy(false); }
   }
 
-  async function checkCertificates() {
-    setSampleBusy(true); setSampleError(""); setCert(null);
-    try {
-      const response = await fetch("/api/laboratorio");
-      if (!response.ok) throw new Error("No se pudieron verificar los certificados de práctica.");
-      setCert({...await response.json(),sessionProtocol:location.protocol});
-    } catch (error) { setSampleError(error instanceof Error ? error.message : "Falló la verificación."); }
-    finally { setSampleBusy(false); }
-  }
-
-  return <div className="stack">
-    <Intro title="Laboratorio de criptografía" description="Comprueba cifrado, huella, certificados X.509 y firma con muestras de práctica."/>
-    <Panel title="Cifrado híbrido"><div className="stack">
-      <p>César transforma el texto de práctica. AES-GCM cifra y autentica el mensaje. RSA-OAEP protege la clave AES para el destinatario. Las claves se generan en memoria en tu navegador.</p>
-      <label>Mensaje ficticio<textarea maxLength={300} value={text} onChange={(event)=>setText(event.target.value)}/></label>
-      <div><button className="button primary" type="button" onClick={encrypt} disabled={cipherBusy || !text.trim()}>{cipherBusy?"Ejecutando…":"Cifrar y verificar"}</button></div>
-      {cipherError && <p className="notice error" role="alert">{cipherError}</p>}
-      {hybrid && <div className="stack-narrow" role="status">
-        <p><strong>Transformación César.</strong> {hybrid.transformed}</p>
-        <p><strong>Cifrado autenticado.</strong> <code className="hash">{hybrid.ciphertext}</code></p>
-        <p><strong>Huella del original.</strong> <code className="hash">{hybrid.digest}</code></p>
-        <p><strong>Mensaje recuperado.</strong> {hybrid.recovered}</p>
-        <p className={"notice "+(hybrid.tamperBlocked?"success":"error")}>{hybrid.tamperBlocked?"AES-GCM rechazó la copia modificada.":"La manipulación no pudo verificarse."}</p>
-      </div>}
-    </div></Panel>
-    <Panel title="Certificados X.509 y firma"><div className="stack">
-      <p>Evalúa una cadena emitida por la CA de práctica, el nombre del servicio y la vigencia de dos certificados. Comprueba después la firma del documento original y de una copia modificada.</p>
-      <div><button className="button primary" type="button" onClick={checkCertificates} disabled={sampleBusy}>{sampleBusy?"Verificando…":"Verificar cadena y firma"}</button></div>
-      {sampleError && <p className="notice error" role="alert">{sampleError}</p>}
-      {cert && <div className="stack-narrow" role="status">
-        <div className="table-wrap"><table>
-          <thead><tr><th>Certificado de práctica</th><th>Cadena</th><th>Nombre</th><th>Vigencia</th></tr></thead>
-          <tbody>{cert.certificates.map((item)=><tr key={item.name}>
-            <td>{item.name}</td><td>{item.chainValid?"Verificada":"Inválida"}</td><td>{item.hostnameValid?"Coincide":"Difiere"}</td>
-            <td>{item.dateValid?"En vigor":"Fuera de vigencia"}<div className="dense-note">{item.validFrom.slice(0,10)} al {item.validTo.slice(0,10)}</div></td>
+  const shown = stage==="before" ? result?.certificates.slice(0,1) : result?.certificates.slice(1);
+  return <section id="prueba-C13" className="stack">
+    <Panel className="stack" title="Certificados X.509 y lista de revocación">
+      <p>La autoridad certificadora de práctica publica dos listas de revocación firmadas. El verificador comprueba la firma de cada lista y aplica el estado válido para cada fecha del caso.</p>
+      {!result && <div><button type="button" className="button primary" onClick={run} disabled={busy}>
+        {busy?"Verificando…":"Verificar certificado antes de la revocación"}
+      </button></div>}
+      {error && <p className="notice error" role="alert">{error}</p>}
+      {result && <div className="stack-narrow">
+        <div className="segmented" role="group" aria-label="Etapa del caso">
+          <button type="button" aria-pressed={stage==="before"} onClick={()=>setStage("before")}>Antes de revocar</button>
+          <button type="button" aria-pressed={stage==="after"} onClick={()=>setStage("after")}>Aplicar lista de revocación</button>
+        </div>
+        <div className="table-wrap" aria-live="polite"><table>
+          <caption>Fecha del caso {result[stage].slice(0,10)} · Lista firmada validada</caption>
+          <thead><tr><th>Certificado</th><th>Cadena y nombre</th><th>Vigencia</th><th>Revocación</th><th>Decisión</th></tr></thead>
+          <tbody>{shown?.map((item)=><tr key={item.serial}>
+            <td>{item.label}<div className="dense-note">Serie {item.serial}</div></td>
+            <td>{item.chainValid && item.hostnameValid?"Verificados":"Identidad rechazada"}</td>
+            <td>{item.dateValid?"En vigor":"Fuera de vigencia"}<div className="dense-note">Hasta {item.validTo.slice(0,10)}</div></td>
+            <td>{item.revoked===null?"Sin confianza":item.revoked?"Revocado":"Sin revocación registrada"}</td>
+            <td><Badge value={item.accepted?"pass":"fail"}/></td>
           </tr>)}</tbody>
         </table></div>
-        <p className="preline">{cert.signedDocument}</p>
-        <p>{cert.verifies?"Firma original válida.":"Firma original inválida."} {cert.alteredVerifies?"La prueba alterada produjo un resultado inesperado.":"Firma de la copia modificada rechazada."}</p>
-        <p className="dense-note">Origen de esta aplicación en el navegador: {cert.sessionProtocol.toUpperCase().slice(0,-1)}. Los certificados anteriores pertenecen al laboratorio.</p>
+        {stage==="after" && result.revocationDate && <p className="notice warning">La CA de práctica revocó la serie {result.certificates[1].serial} por compromiso de llave el {result.revocationDate.slice(0,10)}. El certificado de reemplazo usa un par de llaves nuevo.</p>}
+        <Accordion title="Resultado de la firma de la muestra">
+          <p className="preline">{result.signedDocument}</p>
+          <ul>
+            <li>Original antes de revocar el certificado <Badge value={result.verifies?"pass":"fail"}/></li>
+            <li>Rechazo del texto alterado <Badge value={!result.alteredVerifies?"pass":"fail"}/></li>
+            <li>Rechazo en la verificación tras revocarlo <Badge value={!result.revokedSignatureAccepted?"pass":"fail"}/></li>
+          </ul>
+        </Accordion>
+        {stage==="after" && <LabReport context={context} control="C13" title="Prueba de certificados y firma"
+          lines={["Fecha de ejecución UTC " + result.checkedAt,
+            "Caso simulado. Antes " + result.before.slice(0,10) + " y después " + result.after.slice(0,10) + ".",
+            "Listas de revocación firmadas por la autoridad de práctica y válidas para ambas fechas del caso.",
+            ...result.certificates.map((item)=>item.label + " (" + item.serial + ") " + (item.accepted?"aceptado":"rechazado")),
+            "Firma original " + (result.verifies?"aceptada":"rechazada"),
+            "Firma con el texto alterado " + (result.alteredVerifies?"aceptada":"rechazada"),
+            "Verificación tras revocarlo " + (result.revokedSignatureAccepted?"aceptada":"rechazada")]}/>}
       </div>}
-    </div></Panel>
-    <Panel title="Protocolos y usos"><p>HTTPS usa TLS para la comunicación web. SSH protege la administración remota. IPsec opera a nivel de red. ElGamal y ECC se comparan como criptografía de clave pública. DES y 3DES quedan como antecedentes históricos.</p></Panel>
-  </div>;
+    </Panel>
+    <SignatureLab context={context}/>
+  </section>;
 }
 
+function Transport({context}: {context?:LabContext}) {
+  const [result,setResult] = useState<TransportResult>();
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  async function run() {
+    setBusy(true);
+    setResult(undefined);
+    setError("");
+    try { setResult(await queryLab<TransportResult>("?prueba=tls")); }
+    catch (caught) { setError(caught instanceof Error ? caught.message : "Falló la prueba."); }
+    finally { setBusy(false); }
+  }
+  return <section id="prueba-C12">
+    <Panel className="stack" title="Transporte HTTPS">
+      <p>El servidor abre una conexión TLS al dominio HTTPS configurado para Custodia Digital y valida su certificado.</p>
+      <div><button className="button primary" type="button" onClick={run} disabled={busy}>{busy?"Conectando…":"Comprobar TLS del sitio"}</button></div>
+      {error && <p className="notice error" role="alert">{error}</p>}
+      {result?.status==="local" && <p className="notice warning" role="status">Origen local HTTP. Ejecuta esta prueba en la versión web publicada para verificar TLS.</p>}
+      {result?.status==="failed" && <p className="notice error" role="status">No se pudo confirmar una conexión TLS de confianza a {result.host}.</p>}
+      {result?.status==="verified" && <div className="stack-narrow" role="status">
+        <p className="notice success">{result.host} · {result.protocol} · {result.cipher}</p>
+        <p>Emisor {result.issuer} · Válido hasta {result.validTo}</p>
+        <LabReport key={result.checkedAt} context={context} control="C12" title="Prueba de transporte HTTPS"
+          lines={["Fecha UTC " + result.checkedAt,"Dominio " + result.host,"Protocolo " + result.protocol,
+            "Suite " + result.cipher,"Emisor " + result.issuer,"Válido hasta " + result.validTo,
+            "Identidad del sitio, cadena y vigencia aceptadas por el cliente TLS."]}/>
+      </div>}
+    </Panel>
+  </section>;
+}
+
+function CourseProtocols() {
+  const [input,setInput] = useState("Expediente ficticio");
+  const [outcome,setOutcome] = useState<Awaited<ReturnType<typeof demonstrateCaesarExchange>>>();
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  async function run() {
+    setBusy(true);
+    setError("");
+    setOutcome(undefined);
+    try { setOutcome(await demonstrateCaesarExchange(input)); }
+    catch { setError("No se pudo procesar el texto de práctica."); }
+    finally { setBusy(false); }
+  }
+  return <Accordion title="Temas complementarios del curso">
+    <div className="stack-narrow">
+      <p>Ejercicio de clase con texto. César transforma el mensaje, AES-GCM lo cifra y RSA-OAEP protege la clave AES.</p>
+      <label>Mensaje de práctica<input value={input} maxLength={300} onChange={(event)=>{setInput(event.target.value);setOutcome(undefined);}} disabled={busy}/></label>
+      <div><button className="button secondary" type="button" disabled={busy || !input.trim()} onClick={run}>Reproducir ejercicio de clase</button></div>
+      {error && <p className="notice error" role="alert">{error}</p>}
+      {outcome && <div className="stack-narrow" role="status">
+        <p>César <code>{outcome.transformed}</code></p>
+        <p>Texto recuperado <code>{outcome.recovered}</code></p>
+        <p>SHA-256 <code className="hash">{outcome.digest}</code></p>
+      </div>}
+      <p>DES y 3DES se revisan como antecedentes. ElGamal y ECC se comparan como familias de clave pública.</p>
+      <p>HTTPS usa TLS para la web. SSH protege la administración remota. IPsec protege tráfico a nivel de red.</p>
+    </div>
+  </Accordion>;
+}
+
+export function Laboratory({context}: {context?:LabContext}) {
+  return <div className="stack">
+    {context && <Link href={evaluationControlHref(context.evaluationId,context.control)}>Volver a {context.control} en la evaluación</Link>}
+    <Intro title={context ? technicalChecks[context.control].name : "Laboratorio de seguridad"}
+      description={context ? context.title + " · Control " + context.control : "Reproduce las pruebas técnicas que respaldan los controles de la evaluación."}/>
+    {(!context || context.control==="C14") && <ExchangeLab context={context}/>}
+    {(!context || context.control==="C13") && <Certificates context={context}/>}
+    {(!context || context.control==="C12") && <Transport context={context}/>}
+    {!context && <CourseProtocols/>}
+  </div>;
+}

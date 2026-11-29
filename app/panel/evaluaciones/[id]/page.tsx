@@ -6,6 +6,7 @@ import { Badge, CountsLine, Empty, Intro, KeyValues, Panel, UpdateFields } from 
 import { call, AppError } from "@/lib/server";
 import { requireSession } from "@/lib/guard";
 import { dateOnly, dateTime, limaToday, periodOf, type Check, type Evaluation, type EvaluationDetail, type Evidence } from "@/lib/view-data";
+import { isLabControl, technicalChecks } from "@/lib/technical-checklist";
 
 function Attachment({file}: {file:Evidence}) {
   return <div className="panel stack-narrow">
@@ -14,7 +15,7 @@ function Attachment({file}: {file:Evidence}) {
     {file.note && <p>{file.note}</p>}
     <details><summary>Huella SHA-256</summary><code className="hash">{file.sha256}</code></details>
     <div className="row-actions"><a href={"/api/evidencia/"+file.id} className="button secondary">Descargar</a>
-      <ActionForm operation="evidence.verify" button="Verificar guardado" tone="secondary" compact>
+      <ActionForm operation="evidence.verify" button="Verificar integridad" tone="secondary" compact>
         <input type="hidden" name="id" value={file.id}/>
       </ActionForm>
     </div>
@@ -31,6 +32,8 @@ function CheckItem({item,record,analyst,auditor,selected}: {item:Check;record:Ev
   const control = item.control;
   const finding = item.finding;
   const corrections = finding ? item.evidence.filter((x)=>new Date(x.created_at)>=new Date(finding.opened_at)) : [];
+  const lab = isLabControl(control.code) ? control.code : undefined;
+  const technical = lab ? technicalChecks[lab] : control.code==="C05" ? technicalChecks.C05 : undefined;
   return <details className="panel check" id={"control-"+control.code} open={selected || finding?.status==="open" || finding?.status==="submitted" || undefined}>
     <summary><span className="check-summary"><code>{control.code}</code><strong>{control.title}</strong><Badge value={item.verdict}/></span></summary>
     <div className="accordion-content">
@@ -38,6 +41,16 @@ function CheckItem({item,record,analyst,auditor,selected}: {item:Check;record:Ev
         ["Criterio",control.criteria],["Evidencia esperada",control.evidence_expected],["Referencia",control.source_url
           ? <a href={control.source_url} rel="noreferrer">{control.reference}</a> : control.reference],["Versión del control",control.version],
       ]}/>
+      {technical && <section className="check-section stack-narrow">
+        <h3>Pruebas técnicas</h3>
+        <div className="table-wrap"><table>
+          <thead><tr><th>Verificación</th><th>Resultado esperado</th></tr></thead>
+          <tbody>{technical.tests.map(([test,expected])=><tr key={test}><td>{test}</td><td>{expected}</td></tr>)}</tbody>
+        </table></div>
+        {lab ? <div><Link className="button secondary" href={"/panel/laboratorio?evaluacion="+record.id+"&control="+lab}>
+          Abrir prueba de {lab}
+        </Link></div> : <p className="dense-note">Verifica la integridad de cada adjunto. El resultado queda en la bitácora.</p>}
+      </section>}
       <section className="check-section stack-narrow"><h3>Evidencias ({item.evidence.length})</h3>
         {item.evidence.length ? <div className="grid">{item.evidence.map((file)=><Attachment key={file.id} file={file}/>)}</div> : <Empty>Todavía no hay archivos en este control.</Empty>}
         {analyst && record.status!=="closed" && ["pending","fail"].includes(item.verdict) && <details><summary>Adjuntar evidencia</summary>

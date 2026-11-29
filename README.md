@@ -33,6 +33,12 @@ En un equipo sin PostgreSQL nativo, ejecuta npm run setup en una carpeta de trab
 6. Revisa el riesgo, el incidente que simula un plazo de 48 horas, la gestión de solicitudes de privacidad y los ejercicios de cifrado y firma.
 7. En Marco normativo, selecciona la evaluación y expande cada referencia para ver los controles y su estado. El informe también permite imprimir o guardar un PDF.
 8. En Cifrado de documentos, protege un archivo de hasta 20 MB y descifra la copia con la misma frase. La operación se ejecuta en el navegador.
+9. Abre C12, C13 o C14 desde la evaluación y entra a su prueba técnica. En C12, comprueba el TLS del dominio publicado. En C13, compara el mismo certificado antes y después de publicar la CRL del escenario. En C14, usa el acta ficticia o selecciona un PDF y verifica la huella, el rechazo de la llave ajena y el rechazo del sobre alterado.
+10. Desde una evaluación propia con el control pendiente o con hallazgo, adjunta el registro PDF de la prueba como analista. El auditor asignado puede repetir la prueba, verificar la integridad del registro y usarlo al emitir su veredicto.
+
+En C14 también puedes practicar entre dos pestañas o con otro compañero. El destinatario genera el par de llaves y mantiene abierta su pestaña. El remitente verifica la huella de la llave pública, protege el PDF y le entrega el sobre `.custodia-hibrido`. La llave privada de descifrado permanece en memoria en la pestaña que la generó.
+
+En C13, «Firmar y verificar tu propio PDF» genera una firma RSA-PSS separada y una huella de la llave pública para compartir por un canal confiable. Es un ejercicio académico. Los certificados de la CA de práctica tienen un escenario reproducible con dos fechas y listas de revocación X.509 firmadas.
 
 ## Cómo se protege la información
 
@@ -44,7 +50,7 @@ En un equipo sin PostgreSQL nativo, ejecuta npm run setup en una carpeta de trab
 | Cifrado de archivos | La herramienta usa AES-256-GCM, salt e IV aleatorios y PBKDF2-HMAC-SHA-256. El archivo .custodia lleva el nombre cifrado. La frase y los bytes permanecen en el navegador. |
 | Trazabilidad | Versiones de controles, verificaciones independientes, protección contra revisiones obsoletas, bitácora y bloqueos contra actualización o borrado de la evidencia, las revisiones y la bitácora. |
 | Incidentes | Etapas definidas, hora de conocimiento, clasificación, medidas y borrador simulado. Los plazos de referencia registrados apoyan la revisión del responsable. |
-| Publicación | La futura URL pública requiere HTTPS y configuración de Supabase Auth. El laboratorio valida certificados de práctica. La sesión desde loopback usa HTTP. |
+| Publicación | La web publicada usa HTTPS y Supabase Auth. C12 comprueba la conexión TLS del dominio configurado. La sesión desde loopback usa HTTP. |
 
 Guardar los adjuntos en PostgreSQL mantiene la evidencia y su hash en la misma transacción y permite restaurarlos juntos. Para anexos mayores o más volumen conviene planificar una migración a un almacén privado de objetos. El laboratorio de firma usa una CA de prueba. Las fuentes legales y la relación con la rúbrica están en el anteproyecto, junto a la carpeta del código.
 
