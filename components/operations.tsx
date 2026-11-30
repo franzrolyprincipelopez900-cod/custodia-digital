@@ -2,6 +2,7 @@ import { ActionForm } from "./forms";
 import { Accordion, Badge, Empty, Intro, KeyValues, Options, Panel, UpdateFields } from "./ui";
 import { dateOnly, dateTime, dueStatus, limaToday, riskLevel, titleOf, type Risk, type Workspace } from "@/lib/view-data";
 import type { Profile } from "@/lib/server";
+import { RiskMethods, type RiskCheckContext } from "./risk-methods";
 
 const scale = [1,2,3];
 function ScoreField({name,label,value=2}: {name:string;label:string;value?:number}) {
@@ -50,7 +51,7 @@ function RiskMatrix({risks}:{risks:Risk[]}) {
     const cell = impact*10+probability;
     matrix.set(cell,(matrix.get(cell) ?? 0)+1);
   }
-  return <Panel title="Matriz de riesgo vigente" className="risk-matrix">
+  return <Panel title="Matriz operativa vigente · 3 × 3" className="risk-matrix">
     <p className="muted">Probabilidad × impacto. Se usa el valor residual cuando ya fue verificado.</p>
     <div className="table-wrap"><table>
       <thead><tr><th scope="col">Impacto ↓ / Probabilidad →</th>
@@ -67,12 +68,17 @@ function RiskMatrix({risks}:{risks:Risk[]}) {
   </Panel>;
 }
 
-export function Risks({data,profile}:{data:Workspace;profile:Profile}) {
-  const risks = data.risks ?? [];
+export function Risks({data,profile,processId,initialRisk,context}:{data:Workspace;profile:Profile;processId?:string;initialRisk?:string;context?:RiskCheckContext}) {
+  const assets = (data.assets ?? []).filter(a=>!processId || a.process_id===processId);
+  const assetIds = new Set(assets.map(a=>a.id));
+  const risks = (data.risks ?? []).filter(r=>assetIds.has(r.asset_id));
+  const owners = new Map([...(data.processes ?? []),...assets].map(item=>[item.owner_id,item.owner]));
+  owners.set(profile.id,profile.display_name);
   return <div className="stack"><Intro title="Riesgos" description="Evalúa escenarios, prioriza su tratamiento y verifica el riesgo residual."/>
-    {profile.role==="analyst" && !!data.assets?.length && <Accordion title="Registrar riesgo"><ActionForm operation="risk.create" button="Guardar riesgo">
+    <RiskMethods risks={risks} assets={assets} owners={owners} profileId={profile.id} canEdit={profile.role==="analyst"} processId={processId} initialRisk={initialRisk} context={context}/>
+    {profile.role==="analyst" && !!assets.length && <Accordion title="Registrar riesgo"><ActionForm operation="risk.create" button="Guardar riesgo">
       <label className="wide">Escenario<input name="title" required minLength={3} maxLength={160}/></label>
-      <label>Activo<select name="asset_id" required><Options items={data.assets}/></select></label>
+      <label>Activo<select name="asset_id" required><Options items={assets}/></select></label>
       <label>Control asociado<select name="control_id"><option value="">Sin vínculo</option>{data.controls?.map((c)=><option key={c.id} value={c.id}>{c.code} · {c.title}</option>)}</select></label>
       <label>Amenaza<textarea name="threat" required minLength={5} maxLength={1500}/></label>
       <label>Vulnerabilidad<textarea name="vulnerability" required minLength={5} maxLength={1500}/></label>
@@ -83,7 +89,6 @@ export function Risks({data,profile}:{data:Workspace;profile:Profile}) {
       <label>Fecha objetivo<input type="date" name="due_on" min={limaToday()} required/></label>
       <label className="wide">Plan de tratamiento<textarea name="plan" required minLength={8} maxLength={1500}/></label>
     </ActionForm></Accordion>}
-    {!risks.length && <Panel><Empty>No hay riesgos registrados.</Empty></Panel>}
     {risks.length>0 && <RiskMatrix risks={risks}/>}
     {risks.map((risk)=><Panel key={risk.id}><div className="record">
       <div className="record-head"><div><h2>{risk.title}</h2><small>{risk.asset}</small></div><div className="pill-row"><Badge value={riskLevel(risk.residual_score ?? risk.score)}/><strong>{risk.residual_score ?? risk.score}/9</strong></div></div>

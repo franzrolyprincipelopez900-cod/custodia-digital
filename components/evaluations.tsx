@@ -1,8 +1,9 @@
 import Form from "next/form";
 import Link from "next/link";
 import { EvaluationForm } from "./evaluation-form";
+import { CaseWorkflow } from "./case-workflow";
 import { Accordion, Badge, Empty, Intro, Options, Panel } from "./ui";
-import { dateOnly, dateTime, dueStatus, limaToday, periodOf, riskLevel, type DueFinding, type Evaluation, type Workspace } from "@/lib/view-data";
+import { dateOnly, dateTime, dueStatus, limaToday, periodOf, riskLevel, type Check, type DueFinding, type Evaluation, type Workspace } from "@/lib/view-data";
 import type { Profile } from "@/lib/server";
 
 export function EvaluationTable({rows,reading=false}: {rows:Evaluation[];reading?:boolean}) {
@@ -60,7 +61,14 @@ export function Evaluations({data,profile,filters}: {data:Workspace;profile:Prof
     <Panel><EvaluationTable rows={items}/></Panel>
   </div>;
 }
-export function Start({profile,data,due,partialDeadlines}: {profile:Profile;data:Workspace;due:DueFinding[];partialDeadlines:boolean}) {
+export function selectedEvaluation(evaluations:Evaluation[],requested?:string) {
+  const courseCaseId = "f3ca2d3d-2d28-4e68-af8b-89ecc480cb9a";
+  return evaluations.find(item=>item.id===requested)
+    ?? evaluations.find(item=>item.id===courseCaseId && item.status==="review")
+    ?? evaluations.find(item=>item.status==="review") ?? evaluations[0];
+}
+
+export function Start({profile,data,due,partialDeadlines,active,checks}: {profile:Profile;data:Workspace;due:DueFinding[];partialDeadlines:boolean;active?:Evaluation;checks?:Check[]}) {
   const evaluations = data.evaluations ?? [];
   if (profile.role==="reader") return <><Intro title="Informes compartidos" description="Resultados cerrados que auditoría ha compartido con tu cuenta."/><Panel><EvaluationTable reading rows={evaluations}/></Panel></>;
   if (profile.role==="admin") return <div className="stack">
@@ -73,22 +81,26 @@ export function Start({profile,data,due,partialDeadlines}: {profile:Profile;data
     </div>
     <Panel title="Marco normativo"><p>Consulta las cuatro referencias y sus controles asociados.</p><Link href="/panel/marco-normativo">Abrir referencias →</Link></Panel>
   </div>;
-  const active = evaluations.find((item)=>item.status==="review") ?? evaluations[0];
   const pass = active?.counts?.pass ?? 0;
   const fail = active?.counts?.fail ?? 0;
   const pending = active?.counts?.pending ?? 0;
   const applicable = pass+fail+pending;
   const coverage = applicable ? Math.round((pass+fail)/applicable*100) : null;
+  const process = data.processes?.find(item=>item.id===active?.process_id);
+  const assets = new Set(data.assets?.filter(item=>item.process_id===process?.id).map(item=>item.id));
+  const scenario = data.risks?.find(item=>assets.has(item.asset_id));
   return <div className="stack">
-    <Intro title="Panel de seguridad" description="Evaluaciones, riesgos y próximos vencimientos."/>
+    <Intro title="Mesa de trabajo" description={profile.role==="analyst"
+      ? "Elige un expediente, ejecuta las pruebas y entrega la evidencia a auditoría."
+      : "Reproduce las pruebas del expediente, examina las evidencias y registra tu veredicto."}/>
     {active && <section className="dashboard-feature">
       <div className="stack-narrow">
         <div className="row-actions"><Badge value={active.status}/><span>{periodOf(active.period)}</span></div>
         <h2>{active.title}</h2>
-        <p>{active.process}</p>
+        <p>{process?.description || active.process}</p>
         <div className="row-actions">
           <Link href={"/panel/evaluaciones/"+active.id} className="button feature-primary">Abrir checklist</Link>
-          <Link href={"/panel/marco-normativo?evaluacion="+active.id} className="button feature-plain">Ver marco normativo</Link>
+          <Link href={"/panel/informes/"+active.id} className="button feature-plain">Ver informe</Link>
         </div>
       </div>
       <div className="feature-progress">
@@ -99,6 +111,19 @@ export function Start({profile,data,due,partialDeadlines}: {profile:Profile;data
         <span>Cumple {pass} · No cumple {fail} · Pendiente {pending}</span>
       </div>
     </section>}
+    {scenario && <details className="panel accordion"><summary>{scenario.title}</summary>
+      <dl className="key-values accordion-content">
+        <div><dt>Activo</dt><dd>{scenario.asset}</dd></div>
+        <div><dt>Qué ocurrió</dt><dd>{scenario.vulnerability} {scenario.consequence}</dd></div>
+        <div><dt>Acción del responsable</dt><dd>{scenario.plan}</dd></div>
+      </dl>
+    </details>}
+    {active && checks && <CaseWorkflow record={active} checks={checks}/>}
+    {active && evaluations.length>1 && <details className="panel accordion"><summary>Cambiar de evaluación</summary>
+      <Form action="/panel/inicio" className="form-grid accordion-content">
+        <label>Evaluación<select name="evaluacion" defaultValue={active.id}>{evaluations.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+        <div className="form-action"><button className="button secondary">Mostrar en la mesa de trabajo</button></div>
+      </Form></details>}
     <div className="tiles">
       <Link className="tile" href="/panel/evaluaciones"><strong>{evaluations.length}</strong>Evaluaciones</Link>
       <Link className="tile" href="/panel/evaluaciones?estado=review"><strong>{evaluations.filter((i)=>i.status==="review").length}</strong>En revisión</Link>

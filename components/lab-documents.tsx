@@ -3,21 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { Accordion, Badge, Panel } from "./ui";
 import { LabReport } from "./lab-report";
-import { downloadPracticeFile, practicePdf } from "@/lib/lab-pdf";
+import { downloadPracticeFile } from "@/lib/lab-pdf";
+import { PdfSourceField, readPdfSource, sampleName, samplePdf, type PdfSource } from "./lab-pdf-source";
 import { createRecipient, demonstrateExchange, maxPracticeEnvelope, maxPracticePdf, protectPdf, publicFingerprint,
   recoverPdf, sha256, signPracticePdf, verifyPracticePdf } from "@/lib/lab-documents.mjs";
 import type { LabContext } from "@/lib/technical-checklist";
 
 const pdfType = "application/pdf";
 const binaryType = "application/octet-stream";
-const sampleName = "acta-ficticia-mesa-de-partes.pdf";
-function samplePdf() {
-  return practicePdf("Acta ficticia de revisión",[
-    "Mesa de Partes · Expediente académico CD-001.",
-    "Se revisó la entrega de una constancia ficticia para el control de custodia documental.",
-    "Usa este PDF para practicar el intercambio cifrado y la firma.",
-  ]);
-}
 
 function fileInput(form:HTMLFormElement,name:string,max:number) {
   const file = new FormData(form).get(name);
@@ -27,7 +20,7 @@ function fileInput(form:HTMLFormElement,name:string,max:number) {
 
 export function ExchangeLab({context}: {context?:LabContext}) {
   const [recipient,setRecipient] = useState<Awaited<ReturnType<typeof createRecipient>>>();
-  const [run,setRun] = useState<(Awaited<ReturnType<typeof demonstrateExchange>> & {at:string})>();
+  const [run,setRun] = useState<(Awaited<ReturnType<typeof demonstrateExchange>> & {at:string;source:PdfSource})>();
   const [notice,setNotice] = useState("");
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
@@ -44,15 +37,12 @@ export function ExchangeLab({context}: {context?:LabContext}) {
 
   function demo(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
+    const data = new FormData(event.currentTarget);
     return perform(async()=>{
       setRun(undefined);
-      const file = new FormData(form).get("pdf");
-      const pdf = file instanceof File && file.size
-        ? new Uint8Array(await fileInput(form,"pdf",maxPracticePdf).arrayBuffer())
-        : new Uint8Array(await samplePdf());
+      const {pdf,source} = await readPdfSource(data,context?.casePdf);
       const result = await demonstrateExchange(pdf);
-      setRun({...result,at:new Date().toISOString()});
+      setRun({...result,source,at:new Date().toISOString()});
     });
   }
 
@@ -86,18 +76,24 @@ export function ExchangeLab({context}: {context?:LabContext}) {
 
   return <section id="prueba-C14" className="stack">
     <Panel title="Intercambio cifrado de un PDF" className="stack">
-      <p>AES-256-GCM cifra el PDF. RSA-OAEP protege la clave AES para el destinatario. Los dos pares de llaves se generan en el navegador.</p>
+      <ol>
+        <li><strong>Julio César.</strong> El algoritmo del curso desplaza tres posiciones las letras del PDF y conserva los demás bytes.</li>
+        <li><strong>AES-256-GCM.</strong> Cifra el resultado y permite detectar cambios en el sobre.</li>
+        <li><strong>RSA-OAEP.</strong> La llave pública del destinatario protege la clave AES. Su llave privada permite recuperarla e invertir el proceso.</li>
+      </ol>
       <form className="form-grid" onSubmit={demo}>
-        <label className="wide">PDF de práctica, hasta 3 MB <input type="file" name="pdf" accept=".pdf,application/pdf"/></label>
+        <PdfSourceField casePdf={context?.casePdf} disabled={busy}/>
         <div className="row-actions wide">
           <button type="submit" className="button primary" disabled={busy}>Probar intercambio</button>
-          <span className="dense-note">Sin selección se usa un acta ficticia.</span>
         </div>
       </form>
       {run && <div className="stack-narrow" role="status">
+        <p><strong>{run.source.filename}</strong> · {run.source.origin}</p>
         <div className="table-wrap"><table>
           <thead><tr><th>Prueba</th><th>Resultado</th></tr></thead>
           <tbody>
+            {run.source.fromCase && <tr><td>Huella del PDF coincide con la registrada en C05</td><td><Badge value="pass"/></td></tr>}
+            <tr><td>Transformación César del PDF antes del cifrado</td><td><Badge value={run.digest!==run.transformedDigest?"pass":"fail"}/></td></tr>
             <tr><td>Misma huella SHA-256 tras recuperar el PDF</td><td><Badge value={run.digest===run.recovered?"pass":"fail"}/></td></tr>
             <tr><td>Llave privada ajena rechazada</td><td><Badge value={run.wrongKeyBlocked?"pass":"fail"}/></td></tr>
             <tr><td>Sobre alterado rechazado</td><td><Badge value={run.tamperBlocked?"pass":"fail"}/></td></tr>
@@ -105,9 +101,23 @@ export function ExchangeLab({context}: {context?:LabContext}) {
           </tbody>
         </table></div>
         <div className="dense-note">Huella del PDF <code className="hash">{run.digest}</code></div>
+        <details><summary>Comparar las huellas de las etapas</summary><dl>
+          <dt>Tras aplicar César</dt><dd><code className="hash">{run.transformedDigest}</code></dd>
+          <dt>Sobre cifrado</dt><dd><code className="hash">{run.ciphertextDigest}</code></dd>
+          <dt>PDF recuperado</dt><dd><code className="hash">{run.recovered}</code></dd>
+        </dl></details>
         <LabReport key={run.at} context={context} control="C14" title="Prueba de intercambio cifrado"
-          lines={["Fecha UTC " + run.at,"RSA-OAEP 2048 / SHA-256 y AES-256-GCM.",
-            "SHA-256 del original " + run.digest,"SHA-256 recuperado " + run.recovered,
+          results={[
+            ...(run.source.fromCase?[{label:"Huella del PDF coincide con la registrada en C05",passed:true}]:[]),
+            {label:"Transformación César previa al cifrado",passed:run.digest!==run.transformedDigest},
+            {label:"AES-256-GCM y RSA-OAEP recuperan el PDF con igual SHA-256",passed:run.digest===run.recovered},
+            {label:"Llave ajena rechazada",passed:run.wrongKeyBlocked},
+            {label:"Sobre alterado rechazado",passed:run.tamperBlocked},
+            {label:"Llave privada no exportable",passed:run.privateExportBlocked},
+          ]}
+          lines={["Fecha UTC " + run.at,run.source.origin+" · "+run.source.filename,"César +3, AES-256-GCM y RSA-OAEP 2048 con SHA-256.",
+            "SHA-256 del original " + run.digest,"SHA-256 después de César " + run.transformedDigest,
+            "SHA-256 del sobre " + run.ciphertextDigest,"SHA-256 recuperado " + run.recovered,
             "Llave ajena " + (run.wrongKeyBlocked?"rechazada":"aceptada"),
             "Sobre alterado " + (run.tamperBlocked?"rechazado":"aceptado"),
             "Llave privada " + (run.privateExportBlocked?"no exportable":"exportable"),
@@ -180,7 +190,7 @@ export function SignatureLab({context}: {context?:LabContext}) {
     } finally { setBusy(false); }
   }
 
-  return <Accordion title="Firmar y verificar tu propio PDF">
+  return <Accordion title="Firma con huella de llave pública (.custodia-firma)">
     <div className="stack">
       <p>Firma separada RSA-PSS para práctica. Comparte el PDF, el archivo de firma y, por un canal confiable, la huella de la llave pública.</p>
       <div className="row-actions">
@@ -204,6 +214,7 @@ export function SignatureLab({context}: {context?:LabContext}) {
       {fingerprint && <div className="notice success" role="status">Firma lista. Huella pública para el verificador <code className="hash">{fingerprint}</code></div>}
       {result && <p className={"notice "+(result.ok?"success":"warning")} role="status">{result.message}</p>}
       {result?.record && <LabReport key={result.record.at} context={context} control="C13" title="Verificación de firma PDF"
+        results={[{label:"Firma RSA-PSS del PDF con llave identificada por huella",passed:result.ok}]}
         lines={["Fecha UTC " + result.record.at,"Firma RSA-PSS de práctica, separada del PDF.",result.message,
           "SHA-256 del PDF " + result.record.digest,"Huella de la llave de firma " + result.record.fingerprint]}/>}
     </div>

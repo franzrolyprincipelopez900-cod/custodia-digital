@@ -6,9 +6,12 @@ import { useState } from "react";
 import { post } from "./forms";
 import { downloadPracticeFile, practicePdf } from "@/lib/lab-pdf";
 import { evaluationControlHref, type LabContext, type LabControl } from "@/lib/technical-checklist";
+import { practiceNote, type PracticeResult } from "@/lib/practice-note";
 
-export function LabReport({context,control,title,lines}: {
-  context?:LabContext; control:LabControl; title:string; lines:string[];
+type ReportControl = LabControl | "C09";
+
+export function LabReport({context,control,title,lines,results,summary}: {
+  context?:Omit<LabContext,"control"> & {control:ReportControl}; control:ReportControl; title:string; lines:string[]; results?:PracticeResult[]; summary?:string;
 }) {
   const router = useRouter();
   const [state,setState] = useState<"idle"|"busy"|"saved">("idle");
@@ -22,14 +25,17 @@ export function LabReport({context,control,title,lines}: {
       const bytes = await practicePdf(title,[
         "Control " + control,
         ...lines,
-        "Resultado de la prueba técnica. Está sujeto a revisión independiente.",
+        ...(results ?? []).map(item=>(item.passed ? "Verificado. " : "Falló. ") + item.label),
+        control==="C09" ? "Análisis registrado por el analista. El auditor revisa las valoraciones y el plan."
+          : "Resultado de la prueba técnica. Está sujeto a revisión independiente.",
       ]);
       const name = "registro-" + control.toLowerCase() + "-" + Date.now() + ".pdf";
       if (attach && target?.canAttach) {
         const data = new FormData();
         data.set("operation","evidence.add");
         data.set("check_id",target.checkId);
-        data.set("note","Registro de práctica " + control + ". Reproduce la prueba antes de emitir el veredicto.");
+        const note = practiceNote(control,results);
+        data.set("note",summary ? note+"\n"+summary : note);
         data.set("file",new File([new Uint8Array(bytes)],name,{type:"application/pdf"}));
         await post("/api/accion",data);
         setState("saved");

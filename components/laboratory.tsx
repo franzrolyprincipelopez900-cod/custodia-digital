@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Accordion, Badge, Intro, Panel } from "./ui";
 import { ExchangeLab, SignatureLab } from "./lab-documents";
+import { CertifiedPdfLab } from "./lab-certified-pdf";
 import { LabReport } from "./lab-report";
 import type { checkPracticeCertificates } from "@/lib/lab-certificates.mjs";
 import type { TransportResult } from "@/lib/lab-transport";
@@ -36,7 +37,8 @@ function Certificates({context}: {context?:LabContext}) {
 
   const shown = stage==="before" ? result?.certificates.slice(0,1) : result?.certificates.slice(1);
   return <section id="prueba-C13" className="stack">
-    <Panel className="stack" title="Certificados X.509 y lista de revocación">
+    <CertifiedPdfLab context={context}/>
+    <Panel className="stack" title="Comparar certificados vigentes, revocados y vencidos">
       <p>La autoridad certificadora de práctica publica dos listas de revocación firmadas. El verificador comprueba la firma de cada lista y aplica el estado válido para cada fecha del caso.</p>
       {!result && <div><button type="button" className="button primary" onClick={run} disabled={busy}>
         {busy?"Verificando…":"Verificar certificado antes de la revocación"}
@@ -51,7 +53,8 @@ function Certificates({context}: {context?:LabContext}) {
           <caption>Fecha del caso {result[stage].slice(0,10)} · Lista firmada validada</caption>
           <thead><tr><th>Certificado</th><th>Cadena y nombre</th><th>Vigencia</th><th>Revocación</th><th>Decisión</th></tr></thead>
           <tbody>{shown?.map((item)=><tr key={item.serial}>
-            <td>{item.label}<div className="dense-note">Serie {item.serial}</div></td>
+            <td>{item.label}<div className="dense-note">Serie {item.serial}</div>
+              <details><summary>Huella SHA-256 del certificado</summary><code className="hash">{item.certificateSha256}</code></details></td>
             <td>{item.chainValid && item.hostnameValid?"Verificados":"Identidad rechazada"}</td>
             <td>{item.dateValid?"En vigor":"Fuera de vigencia"}<div className="dense-note">Hasta {item.validTo.slice(0,10)}</div></td>
             <td>{item.revoked===null?"Sin confianza":item.revoked?"Revocado":"Sin revocación registrada"}</td>
@@ -68,10 +71,17 @@ function Certificates({context}: {context?:LabContext}) {
           </ul>
         </Accordion>
         {stage==="after" && <LabReport context={context} control="C13" title="Prueba de certificados y firma"
+          results={[
+            {label:"Huella DER del certificado y su reemplazo",passed:result.certificates[0].certificateSha256===result.certificates[1].certificateSha256 && result.certificates[0].certificateSha256!==result.certificates[2].certificateSha256},
+            {label:"Certificado vigente aceptado antes de revocar",passed:result.certificates[0].accepted},
+            {label:"Rechazo tras revocación",passed:result.certificates[1].revoked===true && !result.certificates[1].accepted},
+            {label:"Reemplazo aceptado y certificados vencido y ajeno rechazados",passed:result.certificates[2].accepted && !result.certificates[3].accepted && !result.certificates[4].accepted},
+            {label:"Firma original válida y copia alterada rechazada",passed:result.verifies && !result.alteredVerifies},
+          ]}
           lines={["Fecha de ejecución UTC " + result.checkedAt,
             "Caso simulado. Antes " + result.before.slice(0,10) + " y después " + result.after.slice(0,10) + ".",
             "Listas de revocación firmadas por la autoridad de práctica y válidas para ambas fechas del caso.",
-            ...result.certificates.map((item)=>item.label + " (" + item.serial + ") " + (item.accepted?"aceptado":"rechazado")),
+            ...result.certificates.map((item)=>item.label + " (" + item.serial + ") " + (item.accepted?"aceptado":"rechazado") + ". SHA-256 del certificado " + item.certificateSha256),
             "Firma original " + (result.verifies?"aceptada":"rechazada"),
             "Firma con el texto alterado " + (result.alteredVerifies?"aceptada":"rechazada"),
             "Verificación tras revocarlo " + (result.revokedSignatureAccepted?"aceptada":"rechazada")]}/>}
@@ -99,11 +109,16 @@ function Transport({context}: {context?:LabContext}) {
       <div><button className="button primary" type="button" onClick={run} disabled={busy}>{busy?"Conectando…":"Comprobar TLS del sitio"}</button></div>
       {error && <p className="notice error" role="alert">{error}</p>}
       {result?.status==="local" && <p className="notice warning" role="status">Origen local HTTP. Ejecuta esta prueba en la versión web publicada para verificar TLS.</p>}
-      {result?.status==="failed" && <p className="notice error" role="status">No se pudo confirmar una conexión TLS de confianza a {result.host}.</p>}
+      {result?.status==="failed" && <div className="stack-narrow"><p className="notice error" role="status">No se pudo confirmar una conexión TLS de confianza a {result.host}.</p>
+        <LabReport key={result.checkedAt} context={context} control="C12" title="Verificación TLS fallida"
+          results={[{label:"Conexión TLS de confianza al dominio",passed:false}]}
+          lines={["Fecha UTC " + result.checkedAt,"Dominio " + result.host,"No se pudo establecer una sesión TLS de confianza."]}/></div>}
       {result?.status==="verified" && <div className="stack-narrow" role="status">
         <p className="notice success">{result.host} · {result.protocol} · {result.cipher}</p>
         <p>Emisor {result.issuer} · Válido hasta {result.validTo}</p>
         <LabReport key={result.checkedAt} context={context} control="C12" title="Prueba de transporte HTTPS"
+          results={[{label:"Protocolo y suite TLS negociados",passed:!!result.protocol && !!result.cipher},
+            {label:"Identidad, cadena y vigencia del certificado TLS",passed:true}]}
           lines={["Fecha UTC " + result.checkedAt,"Dominio " + result.host,"Protocolo " + result.protocol,
             "Suite " + result.cipher,"Emisor " + result.issuer,"Válido hasta " + result.validTo,
             "Identidad del sitio, cadena y vigencia aceptadas por el cliente TLS."]}/>

@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import { X509Certificate, constants, verify } from "node:crypto";
 import { migrateDatabase, openDatabase, userRpc } from "../lib/database.mjs";
 import { demoAccounts, demoIds, demoPdf, seedDemo } from "../scripts/demo.mjs";
+import { accessExample, evaluateMethods } from "../lib/risk-methods.ts";
+import { practicePdf } from "../lib/lab-pdf.ts";
 
 let database;
 const [franz,auditor,admin,reader,outsider] = demoAccounts.map((x)=>x.id);
@@ -16,6 +18,44 @@ const setup = async () => {
 };
 before(setup);
 after(async()=>{ if(database) await database.close(); });
+
+test("el analista guarda tres valoraciones del mismo riesgo con alcance, versión y bitácora",async()=>{
+  const risk=(await call(franz,"workspace")).risks[0];
+  const input={...accessExample,id:risk.id,version:risk.version};
+  assert.equal(risk.method_inputs,null);
+  await assert.rejects(()=>call(auditor,"risk.methods",input),{code:"42501"});
+  await assert.rejects(()=>call(outsider,"risk.methods",input),{code:"42501"});
+  for(const overrides of [{frequency:0},{degradation:101},{oct_privacy:0},{pcm_likelihood:3.5},{efficacy:null},{oct_concern:{}},{dimension:"unknown"}]) {
+    await assert.rejects(()=>call(franz,"risk.methods",{...input,...overrides}),{code:"22023"});
+  }
+  const saved = await call(franz,"risk.methods",input);
+  assert.equal(saved.version,risk.version+1);
+  const current=(await call(auditor,"workspace")).risks.find(entry=>entry.id===risk.id);
+  assert.deepEqual(current.method_inputs,accessExample);
+  assert.ok(current.methods_saved_at);
+  assert.equal(current.residual_score,risk.residual_score);
+  await assert.rejects(()=>call(franz,"risk.methods",input),{code:"40001"});
+  assert.ok((await call(franz,"audit.read")).some(row=>row.action==="risk.methods_saved" && row.metadata.analysis.frequency===2));
+
+  // A saved analysis is evidence for C09, which still needs an independent verdict.
+  const {id} = await call(franz,"evaluation.create",{process_id:demoIds.process,auditor_id:auditor,
+    period:"2030-06",title:"Comparación de métodos del mismo expediente"});
+  const entry=await call(franz,"evaluation.read",{id});
+  const c09=entry.checks.find(c=>c.control.code==="C09");
+  const scored=evaluateMethods(current.method_inputs);
+  const note="MAGERIT "+scored.residual+" u/año. OCTAVE "+scored.octaveScore+"/45. PCM "+scored.exposure+"/25.";
+  const pdf=await practicePdf("Análisis de riesgos del expediente",[current.title,note]);
+  const evidence=await call(franz,"evidence.add",{check_id:c09.id,filename:"analisis-c09.pdf",mime:"application/pdf",
+    content:Buffer.from(pdf).toString("base64"),note});
+  const currentCheck=(await call(auditor,"evaluation.read",{id})).checks.find(c=>c.control.code==="C09");
+  assert.equal(currentCheck.verdict,"pending");
+  assert.equal(currentCheck.evidence[0].note,note);
+  assert.equal(currentCheck.evidence[0].sha256,evidence.sha256);
+  await call(franz,"evaluation.submit",{id,version:entry.evaluation.version});
+  await call(auditor,"check.review",{id:c09.id,version:currentCheck.version,verdict:"pass",evidence_id:evidence.id,
+    rationale:"Se reprodujeron las tres valoraciones con los supuestos del escenario."});
+  assert.equal((await call(franz,"evaluation.read",{id})).checks.find(c=>c.control.code==="C09").verdict,"pass");
+});
 
 test("la base aísla las áreas, los objetos privados, los roles y el segundo factor",async()=>{
   assert.equal((await call(franz,"viewer")).display_name,"Franz Roly Principe Lopez");

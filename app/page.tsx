@@ -13,7 +13,7 @@ export default async function Login({searchParams}: {searchParams:Promise<{auth?
     <section className="signin-intro">
       <Mark/>
       <h1>Custodia Digital</h1>
-      <p>Auditoría de seguridad para servicios digitales. Registra controles, verifica evidencias y sigue cada hallazgo hasta su corrección.</p>
+      <p>Protege un expediente municipal, comprueba su firma y entrega al auditor la evidencia de cada control.</p>
     </section>
     <div className="signin-form"><section className="panel stack">
       <div><h2>Iniciar sesión</h2><p className="muted">Ingresa con la cuenta asignada para tu rol.</p></div>

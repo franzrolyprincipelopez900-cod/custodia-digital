@@ -25,20 +25,17 @@ En un equipo sin PostgreSQL nativo, ejecuta npm run setup en una carpeta de trab
 
 ## Recorrido para la defensa
 
-1. Ingresa como franz@custodia.test. Franz Roly Principe Lopez tiene el rol Analista de Mesa de partes y una evaluación en revisión.
-2. Abre el control C03 y consulta el hallazgo. Adjunta un PDF, PNG o JPEG ficticio que represente la corrección. Envía la corrección con la evidencia nueva y su explicación.
-3. Ingresa como auditoria@custodia.test. Verifica la huella de la evidencia original y compárala con otra copia. Revisa la corrección. El historial conservará «No cumple» y el nuevo resultado «Cumple».
-4. Evalúa los demás controles. Usa «Cumple» con evidencia revisada, «No cumple» con plazo de corrección y «No aplica» con justificación. El cierre exige resolver pendientes y hallazgos.
-5. Abre el informe cerrado, compártelo con el docente lector y comprueba el acceso desde docente@custodia.test. La cuenta de Tecnología de la muestra sirve para comprobar aislamiento entre áreas.
-6. Revisa el riesgo, el incidente que simula un plazo de 48 horas, la gestión de solicitudes de privacidad y los ejercicios de cifrado y firma.
-7. En Marco normativo, selecciona la evaluación y expande cada referencia para ver los controles y su estado. El informe también permite imprimir o guardar un PDF.
-8. En Cifrado de documentos, protege un archivo de hasta 20 MB y descifra la copia con la misma frase. La operación se ejecuta en el navegador.
-9. Abre C12, C13 o C14 desde la evaluación y entra a su prueba técnica. En C12, comprueba el TLS del dominio publicado. En C13, compara el mismo certificado antes y después de publicar la CRL del escenario. En C14, usa el acta ficticia o selecciona un PDF y verifica la huella, el rechazo de la llave ajena y el rechazo del sobre alterado.
-10. Desde una evaluación propia con el control pendiente o con hallazgo, adjunta el registro PDF de la prueba como analista. El auditor asignado puede repetir la prueba, verificar la integridad del registro y usarlo al emitir su veredicto.
+1. Ingresa con la cuenta analista `franz@custodia.test`. En **Mesa de trabajo** abre **Expedientes digitales · revisión de accesos**. La casuística ACC-021 muestra una cuenta que conservó acceso a expedientes después de un cambio de puesto.
+2. En **Analizar el riesgo (C09)** abre la tabla del mismo escenario. MAGERIT estima el efecto de una salvaguarda sobre el activo, OCTAVE Allegro pondera las consecuencias organizacionales y la guía de la PCM ubica la exposición en la matriz 5 × 5. Despliega los cálculos y la comparación de fortalezas y limitaciones. El analista responsable puede registrar sus valoraciones y adjuntar el acta al checklist.
+3. En **Cifrar y recuperar un PDF (C14)** elige el documento y pulsa **Probar intercambio**. César transforma sus letras. AES-256-GCM cifra su contenido y RSA-OAEP protege la clave AES con la llave pública del destinatario. Comprueba las huellas del original, del sobre y del PDF recuperado. Revisa las pruebas con otra llave y con un sobre alterado.
+4. En **Firmar y validar (C13)** firma el mismo PDF. Guarda la firma separada, el certificado y la lista de revocación. La CA de práctica puede revocar el certificado. Al volver a verificar, el software distingue la firma matemática del documento y la confianza actual en el firmante. El segundo escenario permite comprobar también reemplazo y vencimiento.
+5. En **Verificar la integridad (C05)** compara el PDF con la huella guardada por PostgreSQL. En **Comprobar el canal (C12)** usa la versión HTTPS publicada para consultar el protocolo TLS negociado y el certificado del sitio.
+6. Adjunta los registros de las pruebas. Abre **Checklist de la evaluación** y expande un control para ver sus evidencias y los resultados registrados. El auditor asignado entra con su contraseña y autenticador, contrasta la evidencia y decide **Cumple**, **No cumple** o **No aplica**. Los pendientes y hallazgos abiertos impiden el cierre. Un hallazgo guarda su corrección y el historial de decisiones.
+7. En **Marco normativo** elige el expediente y despliega una de las cuatro referencias. Cada artículo indica su relación con el proceso, los controles que lo respaldan y su estado. El informe cerrado se puede compartir con la cuenta de lectura del docente. El docente recibe los resultados resumidos.
 
-En C14 también puedes practicar entre dos pestañas o con otro compañero. El destinatario genera el par de llaves y mantiene abierta su pestaña. El remitente verifica la huella de la llave pública, protege el PDF y le entrega el sobre `.custodia-hibrido`. La llave privada de descifrado permanece en memoria en la pestaña que la generó.
+El intercambio manual entre oficinas se practica en C14 con dos pestañas. El destinatario conserva su llave privada en la pestaña donde la generó. Entrega al remitente la llave pública y valida su huella por un canal confiable. El remitente descarga el sobre `.custodia-hibrido` y lo entrega al destinatario, que recupera el PDF.
 
-En C13, «Firmar y verificar tu propio PDF» genera una firma RSA-PSS separada y una huella de la llave pública para compartir por un canal confiable. Es un ejercicio académico. Los certificados de la CA de práctica tienen un escenario reproducible con dos fechas y listas de revocación X.509 firmadas.
+En C13 la autoridad certificadora y el firmante se generan en el navegador para el ejercicio. Al verificar un archivo de otro participante, se solicita la huella de la autoridad por un canal de confianza y su lista de revocación vigente. La aplicación también conserva la práctica anterior de firma separada RSA-PSS con huella de llave pública.
 
 ## Cómo se protege la información
 
@@ -78,22 +75,20 @@ El último comando crea un respaldo de la instancia local en `.data/backups`, lo
 3. Crea la primera identidad en Supabase Authentication. En el SQL Editor, registra su UUID en cd.profiles con role admin y active true. Los perfiles se asignan a identidades existentes y cada administrador configura TOTP al ingresar.
 4. Para invitar desde el software, configura SUPABASE_SECRET_KEY solo en el servidor y SMTP en Supabase. Se puede usar Authentication para crear identidades y luego asignarlas desde Administración sin configurar la clave secreta en esta aplicación.
 5. Agrega APP_URL a los destinos de redirección de Auth. En las plantillas de invitación y recuperación usa un enlace al punto de verificación local:
-   
+
    ~~~text
    {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite
    {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery
    ~~~
-   
+
    Site URL debe coincidir con APP_URL. Crea después las áreas, procesos y cuentas académicas que necesites. Las claves, sesiones y contraseñas de demostración local pertenecen a la base local.
 
 La UI y las rutas HTTP están en app. Los permisos y transiciones de negocio viven en supabase/migrations. Las pruebas de regresión del flujo están en tests/workflows.test.mjs.
 
 ## Acceso de demostración
 
-La excepción temporal de segundo factor se controla en `cd.demo_password_only`. Solo una conexión de administración de la base puede habilitarla para perfiles concretos de la demo. El segundo factor se conserva para los perfiles que no figuran en esa tabla.
+La migración `20261130132500_reactivar_segundo_factor.sql` vuelve a exigir TOTP para administración y auditoría. La excepción temporal de segundo factor se controla en `cd.demo_password_only`. Solo una conexión de administración de la base puede habilitarla para perfiles concretos de la demo. El segundo factor se conserva para los perfiles que no figuran en esa tabla.
 
 Para volver a exigir el autenticador a todos, ejecuta `update cd.demo_password_only set enabled=false where enabled;` en el proyecto dedicado. El cambio tiene efecto al abrir el panel o llamar a la API con una sesión de nivel inicial. Los autenticadores vinculados se conservan.
 
 En Vercel configura `CD_MODE=supabase`, `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como variables del proyecto. El dominio de producción de Vercel se usa como origen cuando `APP_URL` queda vacío. Para usar un dominio propio, configura `APP_URL` con su origen HTTPS y actualiza las URL de Auth en Supabase.
-
-

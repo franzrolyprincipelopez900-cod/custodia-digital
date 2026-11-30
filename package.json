@@ -19,6 +19,7 @@
     "@electric-sql/pglite": "latest",
     "@supabase/ssr": "latest",
     "@supabase/supabase-js": "latest",
+    "asn1js": "4.1.0",
     "next": "latest",
     "otpauth": "latest",
     "pdf-lib": "1.17.1",

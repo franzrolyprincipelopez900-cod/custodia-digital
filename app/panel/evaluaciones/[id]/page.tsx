@@ -7,12 +7,18 @@ import { call, AppError } from "@/lib/server";
 import { requireSession } from "@/lib/guard";
 import { dateOnly, dateTime, limaToday, periodOf, type Check, type Evaluation, type EvaluationDetail, type Evidence } from "@/lib/view-data";
 import { isLabControl, technicalChecks } from "@/lib/technical-checklist";
+import { readPracticeNote } from "@/lib/practice-note";
+import { CaseWorkflow, riskCaseHref } from "@/components/case-workflow";
 
 function Attachment({file}: {file:Evidence}) {
+  const results = file.note && readPracticeNote(file.note);
   return <div className="panel stack-narrow">
     <strong>{file.filename}</strong>
     <div className="dense-note">{file.author} · {dateTime(file.created_at)} · {Math.ceil(file.size/1024)} KB</div>
-    {file.note && <p>{file.note}</p>}
+    {results ? <div><strong>Resultados registrados por el analista</strong>
+      <ul className="observations">{results.map((result,i)=><li key={i}><span>{result.label}</span>
+        <span className={"badge "+(result.passed?"ok":"fail")}>{result.passed?"Verificado":"Falló"}</span></li>)}</ul>
+    </div> : file.note && <p className="preline">{file.note}</p>}
     <details><summary>Huella SHA-256</summary><code className="hash">{file.sha256}</code></details>
     <div className="row-actions"><a href={"/api/evidencia/"+file.id} className="button secondary">Descargar</a>
       <ActionForm operation="evidence.verify" button="Verificar integridad" tone="secondary" compact>
@@ -37,12 +43,13 @@ function CheckItem({item,record,analyst,auditor,selected}: {item:Check;record:Ev
   return <details className="panel check" id={"control-"+control.code} open={selected || finding?.status==="open" || finding?.status==="submitted" || undefined}>
     <summary><span className="check-summary"><code>{control.code}</code><strong>{control.title}</strong><Badge value={item.verdict}/></span></summary>
     <div className="accordion-content">
-      <KeyValues items={[
-        ["Criterio",control.criteria],["Evidencia esperada",control.evidence_expected],["Referencia",control.source_url
-          ? <a href={control.source_url} rel="noreferrer">{control.reference}</a> : control.reference],["Versión del control",control.version],
-      ]}/>
+      {control.code==="C09" && <section className="check-section stack-narrow"><h3>Análisis del riesgo del expediente</h3>
+        <p>Identifica el activo y su dependencia con MAGERIT, explica el escenario y sus consecuencias con OCTAVE y valora el tratamiento con la guía del Estado. Adjunta el análisis guardado para su revisión.</p>
+        <div><Link className="button primary" href={riskCaseHref(record)}>Abrir los tres métodos del caso</Link></div>
+      </section>}
+      {control.code==="C02" && <p>Comprueba el ingreso con dos perfiles. Administración y auditoría necesitan una contraseña y un código temporal del autenticador. El analista ingresa con su contraseña para preparar la evidencia.</p>}
       {technical && <section className="check-section stack-narrow">
-        <h3>Pruebas técnicas</h3>
+        <h3>Qué se comprueba</h3>
         <div className="table-wrap"><table>
           <thead><tr><th>Verificación</th><th>Resultado esperado</th></tr></thead>
           <tbody>{technical.tests.map(([test,expected])=><tr key={test}><td>{test}</td><td>{expected}</td></tr>)}</tbody>
@@ -61,6 +68,12 @@ function CheckItem({item,record,analyst,auditor,selected}: {item:Check;record:Ev
           </ActionForm>
         </details>}
       </section>
+      <details className="check-section"><summary>Criterio, evidencia esperada y referencia</summary>
+        <KeyValues items={[
+          ["Criterio",control.criteria],["Evidencia esperada",control.evidence_expected],["Referencia",control.source_url
+            ? <a href={control.source_url} rel="noreferrer">{control.reference}</a> : control.reference],["Versión del control",control.version],
+        ]}/>
+      </details>
       {auditor && record.status==="review" && item.verdict==="pending" && <div className="check-section">
         <h3>Registrar veredicto</h3>
         <ActionForm operation="check.review" button="Guardar veredicto">
@@ -128,6 +141,7 @@ export default async function EvaluationPage({params,searchParams}: {params:Prom
       </div>
       {auditor && record.status==="review" && !canClose && <p className="muted">Resuelve los controles pendientes y verifica todos los hallazgos antes del cierre.</p>}
     </div></Panel>
+    <CaseWorkflow record={record} checks={data.checks}/>
     {!!data.readers.length && <details className="panel accordion"><summary>Compartir informe con lectores</summary><div className="stack-narrow accordion-content">
       {data.readers.map((reader)=><div className="row-actions" key={reader.id}>
         <strong>{reader.name}</strong>
@@ -137,6 +151,7 @@ export default async function EvaluationPage({params,searchParams}: {params:Prom
         </ActionForm>
       </div>)}
     </div></details>}
+    <h2 id="checklist">Checklist de la evaluación</h2>
     <nav aria-label="Filtrar controles" className="segmented no-print">{[["","Todos"],["pending","Pendientes"],["pass","Cumple"],["fail","No cumple"],["na","No aplica"]].map(([key,name])=>
       <Link aria-current={(filter ?? "")===key?"page":undefined} key={name} href={key?"?veredicto="+key:"/panel/evaluaciones/"+record.id}>{name}</Link>)}</nav>
     {shown.length ? shown.map((item)=><CheckItem key={item.id} item={item} record={record} analyst={analyst} auditor={auditor} selected={control===item.control.code}/>) : <Panel><Empty>No hay controles con este estado.</Empty></Panel>}

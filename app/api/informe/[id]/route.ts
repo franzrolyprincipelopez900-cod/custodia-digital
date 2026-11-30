@@ -12,6 +12,10 @@ export async function GET(_request: Request, context: {params:Promise<{id:string
     const data = await call<Report>(user,"report.read",{ id });
     const regulations = regulationResults(data).map((norm)=>({
       id:norm.id,name:norm.name,reference:norm.reference,source:norm.url,status:norm.status,
+      scope:norm.description,
+      articles:norm.articles.map(({citation,requirement,application,source,controls,status})=>({
+        citation,requirement,application,source,controls,control_status:status,
+      })),
       controls:norm.checks.map(({code,check})=>({code,verdict:check?.verdict ?? "pending"})),
     }));
     return new Response(JSON.stringify({...data,regulations},null,2) + "\n", { headers: {
