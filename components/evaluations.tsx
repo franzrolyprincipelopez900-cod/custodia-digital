@@ -70,9 +70,9 @@ export function selectedEvaluation(evaluations:Evaluation[],requested?:string) {
 
 export function Start({profile,data,due,partialDeadlines,active,checks}: {profile:Profile;data:Workspace;due:DueFinding[];partialDeadlines:boolean;active?:Evaluation;checks?:Check[]}) {
   const evaluations = data.evaluations ?? [];
-  if (profile.role==="reader") return <><Intro title="Informes compartidos" description="Resultados cerrados que auditoría ha compartido con tu cuenta."/><Panel><EvaluationTable reading rows={evaluations}/></Panel></>;
+  if (profile.role==="reader") return <><Intro title="Informes compartidos" description="Informes cerrados que Jefatura de Seguridad ha compartido con tu cuenta."/><Panel><EvaluationTable reading rows={evaluations}/></Panel></>;
   if (profile.role==="admin") return <div className="stack">
-    <Intro title="Administración" description="Cuentas, áreas, accesos y catálogo de controles."/>
+    <Intro title="Administración del sistema" description="Cuentas, áreas, accesos y catálogo de controles."/>
     <div className="tiles">
       <Link className="tile" href="/panel/administracion"><strong>{(data.members ?? []).filter((m)=>m.active).length}</strong>Cuentas activas</Link>
       <Link className="tile" href="/panel/administracion"><strong>{data.areas?.length ?? 0}</strong>Áreas</Link>
@@ -91,7 +91,7 @@ export function Start({profile,data,due,partialDeadlines,active,checks}: {profil
   const scenario = data.risks?.find(item=>assets.has(item.asset_id));
   return <div className="stack">
     <Intro title="Mesa de trabajo" description={profile.role==="analyst"
-      ? "Elige un expediente, ejecuta las pruebas y entrega la evidencia a auditoría."
+      ? "Elige un expediente, ejecuta las pruebas y entrega la evidencia a Jefatura de Seguridad."
       : "Reproduce las pruebas del expediente, examina las evidencias y registra tu veredicto."}/>
     {active && <section className="dashboard-feature">
       <div className="stack-narrow">

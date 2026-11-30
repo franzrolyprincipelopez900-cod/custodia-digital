@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ActionForm } from "./forms";
 import { Options } from "./ui";
-import type { Process, Workspace } from "@/lib/view-data";
+import { personName, type Process, type Workspace } from "@/lib/view-data";
 
 export function EvaluationForm({processes,auditors,period}: {processes:Process[];auditors:NonNullable<Workspace["auditors"]>;period:string}) {
   const [process,setProcess] = useState(processes[0]?.id ?? "");
@@ -14,10 +14,10 @@ export function EvaluationForm({processes,auditors,period}: {processes:Process[]
     <label className="wide">Título<input name="title" minLength={3} maxLength={120} required/></label>
     <label>Proceso<select name="process_id" required value={process} onChange={event=>setProcess(event.target.value)}><Options items={processes}/></select></label>
     <label>Período<input type="month" name="period" defaultValue={period} required/></label>
-    <label className="wide">Auditor del área<select key={area} name="auditor_id" required disabled={!reviewers.length} defaultValue="">
-      <option value="">{reviewers.length?"Selecciona un auditor":"Sin auditores activos para esta área"}</option>
-      <Options items={reviewers}/>
+    <label className="wide">Jefatura de Seguridad del área<select key={area} name="auditor_id" required disabled={!reviewers.length} defaultValue="">
+      <option value="">{reviewers.length?"Selecciona a la persona responsable":"Sin jefatura asignada a esta área"}</option>
+      <Options items={reviewers.map(({id,name})=>({id,name:personName(name)}))}/>
     </select></label>
-    {!reviewers.length && <p className="notice warning">Administración debe asignar un auditor activo al área de este proceso.</p>}
+    {!reviewers.length && <p className="notice warning">Administración del sistema debe asignar una cuenta de Jefatura de Seguridad al área de este proceso.</p>}
   </ActionForm>;
 }

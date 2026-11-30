@@ -1,7 +1,7 @@
 export type PracticeResult = {label:string;passed:boolean};
 
 export function practiceNote(control:string,results:PracticeResult[] = []) {
-  const intro = control==="C09" ? "Análisis registrado por el analista. El auditor revisa las valoraciones y el plan."
+  const intro = control==="C09" ? "El analista documental registró el análisis. Jefatura de Seguridad revisa las valoraciones y el plan."
     : "Registro de práctica " + control + ". Reproduce la prueba antes de emitir el veredicto.";
   const lines = results.map(result=>(result.passed ? "[OK] " : "[FALLO] ") + result.label.replace(/\s+/g," ").trim());
   const note = [intro,...lines].join("\n");

@@ -7,7 +7,7 @@ import { migrateDatabase, openDatabase, privateDir, projectDir } from "../lib/da
 const native = process.argv.includes("--native");
 if (native && !process.env.CD_DATABASE_URL) throw new Error("CD_DATABASE_URL es necesario para el modo nativo.");
 await mkdir(privateDir, { recursive: true });
-const labels = { analyst: "Analista", auditor: "Auditor", admin: "Administradora", reader: "Docente lector" };
+const labels = { analyst: "Analista documental", auditor: "Jefatura de Seguridad", admin: "Administración del sistema", reader: "Docente evaluador" };
 const keyfile = path.join(privateDir, native ? "demo-native.json" : "demo-embedded.json");
 let config;
 try {
@@ -26,7 +26,7 @@ try {
   const created = await seedDemo(db, config.credentials);
   if (created) {
     const entries = demoAccounts.map(({ name, role, email }) => [name + " · " + labels[role], email, "Contraseña inicial: " + config.credentials[email]].join("\n"));
-    await writeFile(path.join(privateDir, "accesos-demo.txt"), entries.join("\n\n") + "\n\nAdmin y auditor configuran TOTP al iniciar sesión.\n", { mode: 0o600 });
+    await writeFile(path.join(privateDir, "accesos-demo.txt"), entries.join("\n\n") + "\n\nAdministración del sistema y Jefatura de Seguridad configuran TOTP al iniciar sesión.\n", { mode: 0o600 });
   }
   const env = ["CD_MODE=local", "APP_URL=http://127.0.0.1:3000", "CD_LOCAL_ENCRYPTION_KEY=" + config.key];
   if (native) env.push("CD_DATABASE_URL=" + process.env.CD_DATABASE_URL);

@@ -31,7 +31,7 @@ export type AuditEvent = { id: number; actor: string | null; area: string | null
   resource_id: string | null; result: string; correlation_id: string; created_at: string; metadata: Record<string,unknown> };
 
 export const labels: Record<string,string> = {
-  admin:"Administración", analyst:"Analista", auditor:"Auditoría", reader:"Docente lector", draft:"Borrador",
+  admin:"Administración del sistema", analyst:"Analista documental", auditor:"Jefatura de Seguridad", reader:"Docente evaluador", draft:"Borrador",
   review:"En revisión", closed:"Cerrado", pending:"Pendiente", pass:"Cumple", fail:"No cumple", na:"No aplica",
   open:"Abierto", submitted:"Por verificar", reported:"Registrado", assessed:"Clasificado", responding:"En respuesta",
   resolved:"Resuelto", low:"Baja", medium:"Media", high:"Alta", critical:"Crítica", received:"Recibida", verified:"Verificada",
@@ -40,6 +40,10 @@ export const labels: Record<string,string> = {
   ok:"Correcto", mismatch:"No coincide", overdue:"Vencido", due_soon:"Próximo", on_time:"En plazo", active:"Activa", inactive:"Desactivada",
 };
 export const titleOf = (name: string) => labels[name] ?? name;
+
+export function personName(name:string) {
+  return name.replace(/ · (?:Auditoría|Administración|Lectura)$/, "");
+}
 export const riskLevel = (score:number) => score>=6 ? "high" : score>=3 ? "medium" : "low";
 export function dueStatus(day:string, today=limaToday()) {
   const days = (Date.parse(day)-Date.parse(today))/86_400_000;

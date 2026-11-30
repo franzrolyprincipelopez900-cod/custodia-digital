@@ -3,19 +3,20 @@ import { Brand } from "@/components/ui";
 import { ActionForm } from "@/components/forms";
 import { requireSession } from "@/lib/guard";
 import { remoteMode } from "@/lib/server";
-import { titleOf } from "@/lib/view-data";
+import { personName, titleOf } from "@/lib/view-data";
 import { WorkspaceNav } from "@/components/workspace-nav";
 
 export default async function WorkspaceLayout({children}: {children:ReactNode}) {
   const {profile} = await requireSession();
-  const initials = profile.display_name.split(/\s+/).slice(0,2).map((part)=>part[0]).join("").toUpperCase();
+  const name = personName(profile.display_name);
+  const initials = name.split(/\s+/).slice(0,2).map((part)=>part[0]).join("").toUpperCase();
   return <div className="shell">
     <a href="#contenido" className="skip">Saltar al contenido</a>
     <aside className="sidebar">
       <Brand/>
       <WorkspaceNav role={profile.role}/>
       <div className="user-block">
-        <div className="user-summary"><span className="avatar" aria-hidden="true">{initials}</span><div><strong>{profile.display_name}</strong><br/><small>{titleOf(profile.role)}</small></div></div>
+        <div className="user-summary"><span className="avatar" aria-hidden="true">{initials}</span><div><strong>{name}</strong><br/><small>{titleOf(profile.role)}</small></div></div>
         <ActionForm auth operation="logout" button="Salir" next="/" compact tone="secondary"/>
       </div>
     </aside>

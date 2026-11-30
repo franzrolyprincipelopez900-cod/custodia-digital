@@ -11,9 +11,9 @@ export async function passwordHash(password) {
 
 export const demoAccounts = [
   { id: "10000000-0000-4000-8000-000000000001", email: "franz@custodia.test", name: "Franz Roly Principe Lopez", role: "analyst" },
-  { id: "10000000-0000-4000-8000-000000000002", email: "auditoria@custodia.test", name: "Lucía Rivas · Auditoría", role: "auditor" },
-  { id: "10000000-0000-4000-8000-000000000003", email: "admin@custodia.test", name: "Mariana Salas · Administración", role: "admin" },
-  { id: "10000000-0000-4000-8000-000000000004", email: "docente@custodia.test", name: "Docente · Lectura", role: "reader" },
+  { id: "10000000-0000-4000-8000-000000000002", email: "auditoria@custodia.test", name: "Lucía Rivas", role: "auditor" },
+  { id: "10000000-0000-4000-8000-000000000003", email: "admin@custodia.test", name: "Mariana Salas", role: "admin" },
+  { id: "10000000-0000-4000-8000-000000000004", email: "docente@custodia.test", name: "Docente", role: "reader" },
   { id: "10000000-0000-4000-8000-000000000005", email: "tecnologia@custodia.test", name: "Diego Soto · Tecnología", role: "analyst" },
 ];
 export const demoIds = {

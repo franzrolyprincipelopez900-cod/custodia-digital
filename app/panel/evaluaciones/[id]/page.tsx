@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/forms";
 import { Badge, CountsLine, Empty, Intro, KeyValues, Panel, UpdateFields } from "@/components/ui";
 import { call, AppError } from "@/lib/server";
 import { requireSession } from "@/lib/guard";
-import { dateOnly, dateTime, limaToday, periodOf, type Check, type Evaluation, type EvaluationDetail, type Evidence } from "@/lib/view-data";
+import { dateOnly, dateTime, limaToday, periodOf, personName, titleOf, type Check, type Evaluation, type EvaluationDetail, type Evidence } from "@/lib/view-data";
 import { isLabControl, technicalChecks } from "@/lib/technical-checklist";
 import { readPracticeNote } from "@/lib/practice-note";
 import { CaseWorkflow, riskCaseHref } from "@/components/case-workflow";
@@ -47,7 +47,7 @@ function CheckItem({item,record,analyst,auditor,selected}: {item:Check;record:Ev
         <p>Identifica el activo y su dependencia con MAGERIT, explica el escenario y sus consecuencias con OCTAVE y valora el tratamiento con la guía del Estado. Adjunta el análisis guardado para su revisión.</p>
         <div><Link className="button primary" href={riskCaseHref(record)}>Abrir los tres métodos del caso</Link></div>
       </section>}
-      {control.code==="C02" && <p>Comprueba el ingreso con dos perfiles. Administración y auditoría necesitan una contraseña y un código temporal del autenticador. El analista ingresa con su contraseña para preparar la evidencia.</p>}
+      {control.code==="C02" && <p>Comprueba el ingreso con dos perfiles. Administración del sistema y Jefatura de Seguridad necesitan una contraseña y un código temporal del autenticador. El analista documental ingresa con su contraseña para preparar la evidencia.</p>}
       {technical && <section className="check-section stack-narrow">
         <h3>Qué se comprueba</h3>
         <div className="table-wrap"><table>
@@ -89,13 +89,13 @@ function CheckItem({item,record,analyst,auditor,selected}: {item:Check;record:Ev
         <p>{finding.description}</p><p className="dense-note">Fecha límite {dateOnly(finding.due_on)}</p>
         {finding.correction_note && <p><strong>Corrección propuesta.</strong> {finding.correction_note}</p>}
         {finding.correction_evidence_id && <p><strong>Evidencia de corrección.</strong> {item.evidence.find((v)=>v.id===finding.correction_evidence_id)?.filename}</p>}
-        {finding.resolution_note && <p><strong>Pronunciamiento de auditoría.</strong> {finding.resolution_note}</p>}
+        {finding.resolution_note && <p><strong>Decisión de Jefatura de Seguridad.</strong> {finding.resolution_note}</p>}
         {analyst && record.status==="review" && finding.status==="open" && (
           corrections.length ? <ActionForm operation="finding.submit" button="Enviar corrección">
             <UpdateFields id={finding.id} version={finding.version}/>
             <label>Evidencia nueva<select name="evidence_id" required>{corrections.map((x)=><option key={x.id} value={x.id}>{x.filename}</option>)}</select></label>
             <label className="wide">Qué corregiste y cómo lo probaste<textarea name="rationale" required minLength={8} maxLength={2000}/></label>
-          </ActionForm> : <p className="muted">Adjunta la evidencia de la corrección en este control para enviarla a auditoría.</p>
+          </ActionForm> : <p className="muted">Adjunta la evidencia de la corrección en este control para enviarla a Jefatura de Seguridad.</p>
         )}
         {auditor && record.status==="review" && finding.status==="submitted" && <ActionForm operation="finding.review" button="Resolver corrección">
           <UpdateFields id={finding.id} version={finding.version}/>
@@ -106,7 +106,7 @@ function CheckItem({item,record,analyst,auditor,selected}: {item:Check;record:Ev
       {!!item.reviews.length && <details className="check-section">
         <summary>Historial ({item.reviews.length})</summary><ol className="review-list">{item.reviews.map((review)=><li key={review.id}>
           <Badge value={review.previous}/> <span aria-hidden="true">→</span> <Badge value={review.verdict}/>
-          <div className="dense-note">{review.reviewer} · {dateTime(review.submitted_at)}</div><div>{review.rationale}</div>
+          <div className="dense-note">{personName(review.reviewer)} · {dateTime(review.submitted_at)}</div><div>{review.rationale}</div>
         </li>)}</ol>
       </details>}
     </div>
@@ -130,7 +130,7 @@ export default async function EvaluationPage({params,searchParams}: {params:Prom
     <Link href="/panel/evaluaciones">Evaluaciones</Link>
     <Intro title={record.title} description={record.process + " · " + periodOf(record.period)} action={<Badge value={record.status}/>}/>
     <Panel><div className="stack">
-      <KeyValues items={[["Área",record.area],["Analista",record.analyst],["Auditor",record.auditor]]}/>
+      <KeyValues items={[["Área",record.area],[titleOf("analyst"),personName(record.analyst)],[titleOf("auditor"),personName(record.auditor)]]}/>
       <CountsLine counts={data.report.counts}/>
       <div className="row-actions">
         <Link className="button secondary" href={"/panel/informes/"+record.id}>Ver informe</Link>
@@ -142,9 +142,9 @@ export default async function EvaluationPage({params,searchParams}: {params:Prom
       {auditor && record.status==="review" && !canClose && <p className="muted">Resuelve los controles pendientes y verifica todos los hallazgos antes del cierre.</p>}
     </div></Panel>
     <CaseWorkflow record={record} checks={data.checks}/>
-    {!!data.readers.length && <details className="panel accordion"><summary>Compartir informe con lectores</summary><div className="stack-narrow accordion-content">
+    {!!data.readers.length && <details className="panel accordion"><summary>Compartir con docentes evaluadores</summary><div className="stack-narrow accordion-content">
       {data.readers.map((reader)=><div className="row-actions" key={reader.id}>
-        <strong>{reader.name}</strong>
+        <strong>{personName(reader.name)}</strong>
         <ActionForm operation="report.share" button={reader.shared?"Retirar acceso":"Compartir"} tone="secondary" compact>
           <input type="hidden" name="id" value={record.id}/><input type="hidden" name="reader_id" value={reader.id}/>
           <input type="hidden" name="share" value={String(!reader.shared)}/>

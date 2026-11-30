@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Badge, CountsLine, Intro, KeyValues, Panel } from "@/components/ui";
 import { requireSession } from "@/lib/guard";
 import { AppError, call } from "@/lib/server";
-import { dateTime, periodOf, type EvaluationDetail, type Report } from "@/lib/view-data";
+import { dateTime, periodOf, personName, titleOf, type EvaluationDetail, type Report } from "@/lib/view-data";
 import { RegulationResults } from "@/components/regulations";
 import { PrintReport } from "@/components/print-report";
 
@@ -29,7 +29,7 @@ export default async function ReportPage({params}:{params:Promise<{id:string}>})
       <PrintReport/><a className="button secondary" href={"/api/informe/"+report.id}>Descargar JSON</a>
     </div>}/>
     <Panel><div className="stack">
-      <KeyValues items={[["Proceso",report.process],["Área",report.area],["Período",periodOf(report.period)],["Auditor",report.auditor],["Estado",<Badge value={report.status}/>],["Cierre",dateTime(report.closed_at)]]}/>
+      <KeyValues items={[["Proceso",report.process],["Área",report.area],["Período",periodOf(report.period)],[titleOf("auditor"),personName(report.auditor)],["Estado",<Badge value={report.status}/>],["Cierre",dateTime(report.closed_at)]]}/>
       <CountsLine counts={report.counts}/>
     </div></Panel>
     <Panel title="Resultados por control"><div className="table-wrap"><table>

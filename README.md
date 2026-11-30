@@ -11,7 +11,7 @@ npm.cmd ci
 npm.cmd run serve
 ~~~
 
-Abre [Custodia Digital](http://127.0.0.1:3000). Las contraseñas de las cuentas alojadas están en `.data/accesos-supabase.txt`. El primer ingreso de un administrador o auditor pide configurar un autenticador TOTP. La aplicación usa Supabase Auth y la clave publicable del proyecto. La contraseña de PostgreSQL se utiliza para administración directa de la base.
+Abre [Custodia Digital](http://127.0.0.1:3000). Las contraseñas de las cuentas alojadas están en `.data/accesos-supabase.txt`. El primer ingreso de Administración del sistema o Jefatura de Seguridad pide configurar un autenticador TOTP. La aplicación usa Supabase Auth y la clave publicable del proyecto. La contraseña de PostgreSQL se utiliza para administración directa de la base.
 
 El comando `serve` compila y abre una versión local estable para usar y presentar el sistema. Para volver a abrir la última compilación, usa `npm.cmd start`. `npm.cmd run dev` activa la recarga automática mientras editas el código.
 
@@ -30,8 +30,8 @@ En un equipo sin PostgreSQL nativo, ejecuta npm run setup en una carpeta de trab
 3. En **Cifrar y recuperar un PDF (C14)** elige el documento y pulsa **Probar intercambio**. César transforma sus letras. AES-256-GCM cifra su contenido y RSA-OAEP protege la clave AES con la llave pública del destinatario. Comprueba las huellas del original, del sobre y del PDF recuperado. Revisa las pruebas con otra llave y con un sobre alterado.
 4. En **Firmar y validar (C13)** firma el mismo PDF. Guarda la firma separada, el certificado y la lista de revocación. La CA de práctica puede revocar el certificado. Al volver a verificar, el software distingue la firma matemática del documento y la confianza actual en el firmante. El segundo escenario permite comprobar también reemplazo y vencimiento.
 5. En **Verificar la integridad (C05)** compara el PDF con la huella guardada por PostgreSQL. En **Comprobar el canal (C12)** usa la versión HTTPS publicada para consultar el protocolo TLS negociado y el certificado del sitio.
-6. Adjunta los registros de las pruebas. Abre **Checklist de la evaluación** y expande un control para ver sus evidencias y los resultados registrados. El auditor asignado entra con su contraseña y autenticador, contrasta la evidencia y decide **Cumple**, **No cumple** o **No aplica**. Los pendientes y hallazgos abiertos impiden el cierre. Un hallazgo guarda su corrección y el historial de decisiones.
-7. En **Marco normativo** elige el expediente y despliega una de las cuatro referencias. Cada artículo indica su relación con el proceso, los controles que lo respaldan y su estado. El informe cerrado se puede compartir con la cuenta de lectura del docente. El docente recibe los resultados resumidos.
+6. Adjunta los registros de las pruebas. Abre **Checklist de la evaluación** y expande un control para ver sus evidencias y los resultados registrados. La persona de Jefatura de Seguridad asignada entra con su contraseña y autenticador, contrasta la evidencia y decide **Cumple**, **No cumple** o **No aplica**. Los pendientes y hallazgos abiertos impiden el cierre. Un hallazgo guarda su corrección y el historial de decisiones.
+7. En **Marco normativo** elige el expediente y despliega una de las cuatro referencias. Cada artículo indica su relación con el proceso, los controles que lo respaldan y su estado. El informe cerrado se puede compartir con Docente evaluador, que consulta los resultados resumidos.
 
 El intercambio manual entre oficinas se practica en C14 con dos pestañas. El destinatario conserva su llave privada en la pestaña donde la generó. Entrega al remitente la llave pública y valida su huella por un canal confiable. El remitente descarga el sobre `.custodia-hibrido` y lo entrega al destinatario, que recupera el PDF.
 
@@ -41,7 +41,7 @@ En C13 la autoridad certificadora y el firmante se generan en el navegador para 
 
 | Componente | Decisión |
 | --- | --- |
-| Identidad | Cuentas de Supabase Auth al configurar el modo Supabase. En local se usan contraseñas derivadas con scrypt, sesiones opacas revocables, límites de intentos y TOTP para auditores y administradores. |
+| Identidad | Cuentas de Supabase Auth al configurar el modo Supabase. En local se usan contraseñas derivadas con scrypt, sesiones opacas revocables, límites de intentos y TOTP para Jefatura de Seguridad y Administración del sistema. |
 | Autorización | El esquema privado cd niega acceso directo desde los roles de navegador. La RPC valida identidad, estado activo, segundo factor, rol, área y asignación. Los lectores solo acceden al resumen de los informes compartidos. |
 | Evidencias | PDF, PNG y JPEG de hasta 3 MB, con validación de extensión, tipo declarado y firmas del formato. Se sirve descarga autenticada. Los bytes se guardan en una tabla privada de PostgreSQL junto con los metadatos y la huella SHA-256 calculada en la base. |
 | Cifrado de archivos | La herramienta usa AES-256-GCM, salt e IV aleatorios y PBKDF2-HMAC-SHA-256. El archivo .custodia lleva el nombre cifrado. La frase y los bytes permanecen en el navegador. |
@@ -87,7 +87,7 @@ La UI y las rutas HTTP están en app. Los permisos y transiciones de negocio viv
 
 ## Acceso de demostración
 
-La migración `20261130132500_reactivar_segundo_factor.sql` vuelve a exigir TOTP para administración y auditoría. La excepción temporal de segundo factor se controla en `cd.demo_password_only`. Solo una conexión de administración de la base puede habilitarla para perfiles concretos de la demo. El segundo factor se conserva para los perfiles que no figuran en esa tabla.
+La migración `20261130132500_reactivar_segundo_factor.sql` vuelve a exigir TOTP para Administración del sistema y Jefatura de Seguridad. La excepción temporal de segundo factor se controla en `cd.demo_password_only`. Solo una conexión de administración de la base puede habilitarla para perfiles concretos de la demo. El segundo factor se conserva para los perfiles que no figuran en esa tabla.
 
 Para volver a exigir el autenticador a todos, ejecuta `update cd.demo_password_only set enabled=false where enabled;` en el proyecto dedicado. El cambio tiene efecto al abrir el panel o llamar a la API con una sesión de nivel inicial. Los autenticadores vinculados se conservan.
 

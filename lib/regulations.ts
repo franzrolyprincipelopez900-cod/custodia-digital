@@ -26,7 +26,7 @@ const frameworks: Regulation[] = [
     implementingRule: "https://busquedas.elperuano.pe/dispositivo/NL/1929103-3",
     articles: [
       {citation: "Art. 31", requirement: "El marco estatal protege confidencialidad, integridad y disponibilidad mediante políticas, procesos y roles.",
-        application: "El área identifica el activo y sus riesgos. Auditoría revisa la política del proceso y el acta de restauración que sustenta su continuidad.",
+        application: "El área identifica el activo y sus riesgos. Jefatura de Seguridad revisa la política del proceso y el acta de restauración que sustenta su continuidad.",
         controls: ["C01", "C09", "C11"]},
       {citation: "Art. 32, lit. d", requirement: "Cada entidad pública establece, mantiene y documenta su sistema de gestión de seguridad de la información.",
         application: "El expediente conserva la política, la evidencia de cada control y las decisiones de una persona distinta de quien aporta la evidencia.",
@@ -49,7 +49,7 @@ const frameworks: Regulation[] = [
         application: "El analista vincula activo, amenaza, tratamiento y riesgo residual. C09 recoge la ficha del proceso para revisión.",
         controls: ["C09"]},
       {citation: "Art. 9.1, lit. d", requirement: "Verificar la identidad según el riesgo del servicio.",
-        application: "C02 verifica que Administración y Auditoría completen el segundo factor y que una sesión pendiente permanezca bloqueada.",
+        application: "C02 verifica que Administración del sistema y Jefatura de Seguridad completen el segundo factor y que una sesión pendiente permanezca bloqueada.",
         controls: ["C02"]},
       {citation: "Art. 9.1, lit. f", requirement: "Mantener una infraestructura segura, escalable e interoperable.",
         application: "C16 examina la seguridad operativa mediante el inventario de proveedores, la configuración y las dependencias. La capacidad de escalar e interoperar requiere pruebas adicionales.",
@@ -63,7 +63,7 @@ const frameworks: Regulation[] = [
     implementingRule: "https://www.gob.pe/institucion/anpd/normas-legales/6554453-16-2024-jus",
     articles: [
       {citation: "Art. 6", requirement: "Recoger los datos para una finalidad determinada, explícita y lícita.",
-        application: "El analista adjunta el inventario y el aviso del proceso. Auditoría coteja la finalidad declarada con el uso descrito.",
+        application: "El analista adjunta el inventario y el aviso del proceso. Jefatura de Seguridad coteja la finalidad declarada con el uso descrito.",
         controls: ["C07"]},
       {citation: "Art. 16", requirement: "Proteger los datos frente a pérdida, cambios y accesos o tratamientos no autorizados.",
         application: "La aplicación restringe adjuntos por rol y área. El equipo prueba la carga privada y documenta la respuesta ante incidentes.",

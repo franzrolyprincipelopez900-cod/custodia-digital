@@ -85,7 +85,7 @@ function MethodsResult({risk,asset,owner,values,context}:{risk:Risk;asset:Asset|
       </tbody></table></div>
     <details><summary>MAGERIT · Ver cálculo y salvaguarda</summary><div className="accordion-content stack-narrow">
       <KeyValues items={[["Dependencia",values.dependency],["Dimensión",dimensions[values.dimension]],["Impacto por evento",values.asset_value+" × "+values.degradation+"% = "+number(result.impact)+" unidades"],["Riesgo inherente",number(result.impact)+" × "+number(values.frequency)+" eventos/año = "+units(result.inherent)],["Residual estimado",units(result.inherent)+" × (1 − "+values.efficacy+"%) = "+units(result.residual)],["Salvaguarda",values.safeguard]]}/>
-      <p>Se asigna al activo un valor relativo de 1 a 10 para la dimensión que se analiza. La eficacia expresa una hipótesis que el auditor puede contrastar.</p>
+      <p>Se asigna al activo un valor relativo de 1 a 10 para la dimensión que se analiza. La eficacia expresa una hipótesis que Jefatura de Seguridad puede contrastar.</p>
     </div></details>
     <details><summary>OCTAVE · Ver ponderación por área</summary><div className="accordion-content stack-narrow">
       <KeyValues items={[["Activo de información",risk.asset],["Contenedor",asset?.container],["Área de preocupación",values.oct_concern]]}/>

@@ -26,7 +26,7 @@ export function LabReport({context,control,title,lines,results,summary}: {
         "Control " + control,
         ...lines,
         ...(results ?? []).map(item=>(item.passed ? "Verificado. " : "Falló. ") + item.label),
-        control==="C09" ? "Análisis registrado por el analista. El auditor revisa las valoraciones y el plan."
+        control==="C09" ? "El analista documental registró el análisis. Jefatura de Seguridad revisa las valoraciones y el plan."
           : "Resultado de la prueba técnica. Está sujeto a revisión independiente.",
       ]);
       const name = "registro-" + control.toLowerCase() + "-" + Date.now() + ".pdf";
@@ -58,7 +58,7 @@ export function LabReport({context,control,title,lines,results,summary}: {
         onClick={()=>prepare(true)}>{state==="busy"?"Preparando…":"Adjuntar registro a "+control}</button>}
       {state==="saved" && target && <Link className="button secondary" href={evaluationControlHref(target.evaluationId,control)}>Ver evidencia en {control}</Link>}
     </div>
-    {state==="saved" && <p className="notice success" role="status">Registro adjuntado para revisión del auditor.</p>}
+    {state==="saved" && <p className="notice success" role="status">Registro adjuntado para revisión de Jefatura de Seguridad.</p>}
     {error && <p className="notice error" role="alert">{error}</p>}
   </div>;
 }

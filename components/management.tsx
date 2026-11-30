@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "./forms";
 import { Accordion, Badge, Empty, Intro, Options, Panel } from "./ui";
-import { dateTime, titleOf, type AuditEvent, type Workspace } from "@/lib/view-data";
+import { dateTime, personName, titleOf, type AuditEvent, type Workspace } from "@/lib/view-data";
 import type { Profile } from "@/lib/server";
 
 const roleOptions = ["analyst","auditor","reader","admin"];
@@ -12,7 +12,7 @@ export function Admin({data,profile,inviteEnabled}: {data:Workspace;profile:Prof
   const areas = data.areas ?? [];
   const identities = data.identities ?? [];
   return <div className="stack">
-    <Intro title="Administración" description="Gestiona cuentas, altas y bajas y el alcance por área."/>
+    <Intro title="Administración del sistema" description="Gestiona cuentas, altas y bajas y el alcance por área."/>
     <div className="grid">
       {inviteEnabled ? <Accordion title="Invitar cuenta"><ActionForm operation="admin.invite" button="Crear invitación">
         <label>Nombre<input name="name" required minLength={2} maxLength={120}/></label>
@@ -36,7 +36,7 @@ export function Admin({data,profile,inviteEnabled}: {data:Workspace;profile:Prof
     <Panel title="Cuentas"><div className="table-wrap"><table>
       <thead><tr><th>Cuenta</th><th>Rol</th><th>Áreas</th><th>Estado</th><th>Acciones</th></tr></thead>
       <tbody>{members.map((member)=><tr key={member.id}>
-        <td><strong>{member.display_name}</strong>{member.email && <div className="dense-note">{member.email}</div>}</td>
+        <td><strong>{personName(member.display_name)}</strong>{member.email && <div className="dense-note">{member.email}</div>}</td>
         <td>{titleOf(member.role)}</td><td>{areas.filter((area)=>member.area_ids.includes(area.id)).map((area)=>area.name).join(", ")||"—"}</td>
         <td><Badge value={member.active?"active":"inactive"}/></td>
         <td>{member.id===profile.id ? <span className="muted">Tu cuenta</span> : <ActionForm operation="admin.member" compact tone={member.active?"danger":"secondary"} button={member.active?"Desactivar":"Reactivar"}>
@@ -47,7 +47,7 @@ export function Admin({data,profile,inviteEnabled}: {data:Workspace;profile:Prof
     </table></div></Panel>
     {!!areas.length && <Accordion title="Cambiar el ámbito de una cuenta">
       <ActionForm operation="admin.membership" button="Guardar ámbito">
-        <label>Cuenta<select name="id" required>{members.filter((m)=>["analyst","auditor"].includes(m.role)).map((m)=><option key={m.id} value={m.id}>{m.display_name}</option>)}</select></label>
+        <label>Cuenta<select name="id" required>{members.filter((m)=>["analyst","auditor"].includes(m.role)).map((m)=><option key={m.id} value={m.id}>{personName(m.display_name)}</option>)}</select></label>
         <label>Área<select name="area_id" required><Options items={areas}/></select></label>
         <label>Acción<select name="assign"><option value="true">Asignar área</option><option value="false">Retirar área</option></select></label>
       </ActionForm>
@@ -109,7 +109,7 @@ export function Audit({rows,evaluation}: {rows:AuditEvent[];evaluation?:string})
     <Panel>{rows.length ? <div className="table-wrap"><table>
       <thead><tr><th>Fecha en Lima</th><th>Actor</th><th>Acción</th><th>Resultado</th><th>Identificador</th></tr></thead>
       <tbody>{rows.map((entry)=><tr key={entry.id}>
-        <td>{dateTime(entry.created_at)}</td><td>{entry.actor ?? "Sistema"}<div className="dense-note">{entry.area}</div></td>
+        <td>{dateTime(entry.created_at)}</td><td>{entry.actor ? personName(entry.actor) : "Sistema"}<div className="dense-note">{entry.area}</div></td>
         <td>{auditLabels[entry.action] ?? entry.action}</td><td><Badge value={entry.result}/></td>
         <td><code className="hash">{entry.correlation_id}</code></td>
       </tr>)}</tbody></table></div> : <Empty>No hay eventos en esta página.</Empty>}</Panel>
