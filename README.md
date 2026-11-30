@@ -2,6 +2,8 @@
 
 Software de auditoría de seguridad para el caso académico de una municipalidad ficticia. La aplicación se ejecuta en el equipo de desarrollo y, en este equipo, está conectada al proyecto Supabase Custodia Digital. La instancia PostgreSQL independiente del puerto 55432 sigue disponible para pruebas locales.
 
+La versión de producción se publica en [custodia-digita.vercel.app](https://custodia-digita.vercel.app/).
+
 ## Iniciar en este equipo
 
 Desde la carpeta del proyecto, con Node.js 22 o superior:
@@ -91,4 +93,4 @@ La migración `20261130132500_reactivar_segundo_factor.sql` vuelve a exigir TOTP
 
 Para volver a exigir el autenticador a todos, ejecuta `update cd.demo_password_only set enabled=false where enabled;` en el proyecto dedicado. El cambio tiene efecto al abrir el panel o llamar a la API con una sesión de nivel inicial. Los autenticadores vinculados se conservan.
 
-En Vercel configura `CD_MODE=supabase`, `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como variables del proyecto. El dominio de producción de Vercel se usa como origen cuando `APP_URL` queda vacío. Para usar un dominio propio, configura `APP_URL` con su origen HTTPS y actualiza las URL de Auth en Supabase.
+En Vercel configura `CD_MODE=supabase`, `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` como variables del proyecto. Fija `APP_URL` al origen HTTPS de producción. En Supabase Auth configura el mismo origen en Site URL y permite su ruta `/activar` para recuperar el acceso.
