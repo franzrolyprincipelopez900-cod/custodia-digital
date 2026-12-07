@@ -7,14 +7,20 @@ export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (process.env.CD_MODE !== "supabase" || !url || !key) return response;
-  const client = createServerClient(url,key,{
-    cookieOptions:{ httpOnly:true, sameSite:"lax", secure:appOrigin().startsWith("https://"), path:"/" },
-    cookies:{
-      getAll:()=>request.cookies.getAll(),
+  const client = createServerClient(url, key, {
+    cookieOptions: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: appOrigin().startsWith("https://"),
+      path: "/",
+    },
+    cookies: {
+      getAll: () => request.cookies.getAll(),
       setAll(entries) {
-        for (const {name,value} of entries) request.cookies.set(name,value);
+        for (const { name, value } of entries) request.cookies.set(name, value);
         response = NextResponse.next({ request });
-        for (const {name,value,options} of entries) response.cookies.set(name,value,options);
+        for (const { name, value, options } of entries)
+          response.cookies.set(name, value, options);
       },
     },
   });
@@ -22,5 +28,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/panel/:path*","/mfa","/activar"] };
-
+export const config = { matcher: ["/panel/:path*", "/mfa", "/activar"] };
