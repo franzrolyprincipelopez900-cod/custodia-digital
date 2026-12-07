@@ -5,9 +5,19 @@ import { titleOf, type Counts } from "@/lib/view-data";
 export function Mark() {
   return (
     <span className="mark" aria-hidden="true">
-      <i />
-      <i />
-      <i />
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M12 3l7 3v5c0 4.8-3 8.9-7 10-4-1.1-7-5.2-7-10V6l7-3z" />
+        <path d="M9 12.2l2 2 4-4.2" />
+      </svg>
     </span>
   );
 }

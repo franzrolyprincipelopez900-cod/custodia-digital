@@ -3,11 +3,13 @@
 .record,
 .publicChecks {
   display: grid;
-  gap: 0.55rem;
+  gap: 0.65rem;
 }
+
 .card > summary {
   cursor: pointer;
 }
+
 .summaryResult,
 .sources,
 .caseLine,
@@ -15,74 +17,112 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.55rem 1rem;
+  gap: 0.55rem 0.9rem;
 }
+
 .summaryResult {
   margin-inline-start: auto;
 }
+
+.summaryResult small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 550;
+}
+
 .detail {
-  margin-top: 1rem;
-  gap: 0.85rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  gap: 0.9rem;
+  background: var(--paper);
 }
-.detail p {
+
+.detail > p {
   margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
+
 .matrix {
   table-layout: fixed;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
 }
+
 .matrix th:first-child {
   width: 28%;
 }
+
 .matrix th:nth-child(2) {
   width: 35%;
 }
+
 .matrix td,
 .record {
   overflow-wrap: anywhere;
-  line-height: 1.45;
+  line-height: 1.5;
 }
+
 .matrix td:first-child a {
   font-weight: 650;
 }
+
 .matrix td p {
   margin-top: 0.35rem;
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
 }
+
 .checks {
-  margin-top: 0.45rem;
+  margin-top: 0.55rem;
 }
+
 .checks > summary {
   cursor: pointer;
   color: var(--brand);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 600;
 }
+
 .record {
-  margin-top: 0.55rem;
-  border-inline-start: 2px solid var(--line);
-  padding-inline-start: 0.65rem;
-  gap: 0.25rem;
+  margin: 0.6rem 0.9rem 0.85rem;
+  border-inline-start: 3px solid var(--brand);
+  padding-inline-start: 0.75rem;
+  gap: 0.3rem;
 }
+
 .publicChecks {
-  margin-top: 0.4rem;
-  font-size: 0.82rem;
+  margin-top: 0.5rem;
+  font-size: 0.83rem;
 }
+
 .sources,
 .caseLine {
   font-size: 0.85rem;
 }
+
 .selector {
   align-items: end;
 }
+
 .selector label {
   flex: 1 1 17rem;
   font-weight: 600;
   display: grid;
-  gap: 0.3rem;
+  gap: 0.35rem;
   min-width: 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
 }
+
 .caseLine {
   color: var(--muted);
-  margin-top: 0.85rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
 }
+
 @media screen and (max-width: 850px) {
   .matrix,
   .matrix tbody,
@@ -99,7 +139,10 @@
   }
   .matrix tr {
     border-top: 1px solid var(--line);
-    padding: 0.7rem 0;
+    padding: 0.75rem 0.85rem;
+  }
+  .matrix tr:first-child {
+    border-top: 0;
   }
   .matrix td {
     padding: 0.35rem 0;
@@ -109,13 +152,16 @@
     display: block;
     content: attr(data-label);
     font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: var(--muted);
-    font-weight: 640;
+    font-weight: 650;
   }
   .summaryResult small {
     display: none;
   }
 }
+
 @media print {
   .card::details-content,
   .checks::details-content {
